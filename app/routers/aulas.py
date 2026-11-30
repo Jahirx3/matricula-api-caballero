@@ -1,6 +1,6 @@
 import sqlite3
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.database import conexion_lectura, transaccion
 from app.helpers import filas_a_lista, obtener_o_404
@@ -16,12 +16,24 @@ router = APIRouter(prefix="/aulas", tags=["Aulas"])
     response_model=list[AulaRespuesta],
     dependencies=[Depends(obtener_usuario_actual)],
 )
-def listar_aulas(solo_activas: bool = False):
-    where = "WHERE activo = 1" if solo_activas else ""
+def listar_aulas(
+    buscar: str | None = Query(default=None, max_length=100),
+    solo_activas: bool = False,
+):
+    condiciones: list[str] = []
+    parametros: list[object] = []
+    if buscar and buscar.strip():
+        condiciones.append("(codigo LIKE ? OR edificio LIKE ?)")
+        patron = f"%{buscar.strip()}%"
+        parametros.extend([patron, patron])
+    if solo_activas:
+        condiciones.append("activo = 1")
+    where = f"WHERE {' AND '.join(condiciones)}" if condiciones else ""
     with conexion_lectura() as conexion:
         filas = conexion.execute(
             f"SELECT id, codigo, edificio, capacidad, activo "
-            f"FROM aulas {where} ORDER BY edificio, codigo"
+            f"FROM aulas {where} ORDER BY edificio, codigo",
+            parametros,
         ).fetchall()
     return filas_a_lista(filas)
 

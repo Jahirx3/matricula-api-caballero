@@ -92,7 +92,8 @@ body {
   line-height: 1.45;
 }
 
-.oculto {
+.oculto,
+.oculto-filtro {
   display: none !important;
 }
 

@@ -2583,6 +2583,8 @@ filtroAsigCarrera?.addEventListener("change", cargarAsignaturasTabla);
 document.getElementById("boton-limpiar-filtros-asignaturas")?.addEventListener("click", () => {
   if (buscarAsignaturas) buscarAsignaturas.value = "";
   if (filtroAsigCarrera) filtroAsigCarrera.value = "";
+  const filtroEst = document.getElementById("filtro-asignatura-estado");
+  if (filtroEst) filtroEst.value = "";
   cargarAsignaturasTabla();
 });
 
@@ -2592,12 +2594,19 @@ document.getElementById("boton-limpiar-filtros-asignaturas")?.addEventListener("
 const formAula = document.getElementById("formulario-aula");
 const msgAula = document.getElementById("mensaje-formulario-aula");
 const tbodyAulas = document.getElementById("cuerpo-tabla-aulas");
+const campoBuscarAulas = document.getElementById("campo-buscar-aulas");
 const filtroAulaEstado = document.getElementById("filtro-aula-estado");
+const botonLimpiarFiltrosAulas = document.getElementById("boton-limpiar-filtros-aulas");
+let tempBuscarAulas;
 
 async function cargarAulasTabla() {
   if (!tbodyAulas) return;
   try {
-    const resp = await apiFetch(`${URL_BASE_API}/aulas`);
+    const buscar = campoBuscarAulas?.value.trim() || "";
+    const url = buscar
+      ? `${URL_BASE_API}/aulas?buscar=${encodeURIComponent(buscar)}`
+      : `${URL_BASE_API}/aulas`;
+    const resp = await apiFetch(url);
     if (!resp.ok) throw new Error();
     let lista = await resp.json();
     const est = filtroAulaEstado?.value;
@@ -2670,6 +2679,15 @@ function cancelarEdicionAula() {
 
 document.getElementById("boton-cancelar-aula")?.addEventListener("click", cancelarEdicionAula);
 filtroAulaEstado?.addEventListener("change", cargarAulasTabla);
+campoBuscarAulas?.addEventListener("input", () => {
+  clearTimeout(tempBuscarAulas);
+  tempBuscarAulas = setTimeout(cargarAulasTabla, 280);
+});
+botonLimpiarFiltrosAulas?.addEventListener("click", () => {
+  if (campoBuscarAulas) campoBuscarAulas.value = "";
+  if (filtroAulaEstado) filtroAulaEstado.value = "";
+  cargarAulasTabla();
+});
 
 formAula?.addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -3283,3 +3301,263 @@ formUsuario?.addEventListener("submit", async (e) => {
     msgUsuario.textContent = "Error de conexión.";
   }
 });
+
+// =========================================================================
+// FILTROS ADICIONALES — ASIGNATURAS, PERÍODOS, CALIFICACIONES, USUARIOS
+// =========================================================================
+
+// --- ASIGNATURAS: filtro por estado (activa/inactiva) -------------------
+(function () {
+  const filtroAsignaturaEstado = document.getElementById("filtro-asignatura-estado");
+  if (!filtroAsignaturaEstado) return;
+
+  filtroAsignaturaEstado.addEventListener("change", () => {
+    // cargarAsignaturasTabla already reads filtroAsigCarrera, we patch it to also read estado
+    const ev = new CustomEvent("filtro-asig-estado-change");
+    document.dispatchEvent(ev);
+  });
+
+  // We intercept: after cargarAsignaturasTabla renders rows, filter by estado client-side
+  // Better approach: re-call and patch. Use MutationObserver on tbody.
+  const tbodyAsig = document.getElementById("cuerpo-tabla-asignaturas");
+  if (!tbodyAsig) return;
+
+  function aplicarFiltroEstadoAsig() {
+    const val = filtroAsignaturaEstado.value;
+    if (!val) {
+      tbodyAsig.querySelectorAll("tr[data-asig-activo]").forEach((r) => r.classList.remove("oculto-filtro"));
+    } else {
+      const esperado = val === "true" ? "true" : "false";
+      tbodyAsig.querySelectorAll("tr[data-asig-activo]").forEach((r) => {
+        r.classList.toggle("oculto-filtro", r.dataset.asigActivo !== esperado);
+      });
+    }
+    // Show/hide empty message
+    const visible = tbodyAsig.querySelectorAll("tr[data-asig-activo]:not(.oculto-filtro)");
+    document.getElementById("texto-sin-resultados-asignaturas")?.classList.toggle("oculto", visible.length > 0);
+  }
+
+  filtroAsignaturaEstado.addEventListener("change", aplicarFiltroEstadoAsig);
+
+  // Patch the existing cargarAsignaturasTabla to stamp data-asig-activo on each row
+  const _origCargarAsig = window.cargarAsignaturasTabla;
+  if (_origCargarAsig) {
+    window.cargarAsignaturasTabla = async function (...args) {
+      await _origCargarAsig.apply(this, args);
+      // Stamp data attribute
+      const rows = tbodyAsig.querySelectorAll("tr");
+      rows.forEach((tr) => {
+        // Detect by presence of pastilla-activo / pastilla-inactivo in 5th cell
+        const cells = tr.querySelectorAll("td");
+        if (cells.length >= 5) {
+          const estadoCell = cells[4]; // 5th col = Estado
+          const activo = estadoCell.querySelector(".pastilla-activo") !== null;
+          tr.dataset.asigActivo = activo ? "true" : "false";
+        }
+      });
+      aplicarFiltroEstadoAsig();
+    };
+  }
+})();
+
+// --- PERÍODOS: búsqueda por nombre + filtro estado ----------------------
+(function () {
+  const tbodyPeriodos = document.getElementById("cuerpo-tabla-periodos");
+  if (!tbodyPeriodos) return;
+
+  const campoBuscarPeriodos = document.getElementById("campo-buscar-periodos");
+  const filtroPerEst = document.getElementById("filtro-periodo-estado");
+  const botonLimpiarPer = document.getElementById("boton-limpiar-filtros-periodos");
+
+  let _tempBuscarPer;
+  campoBuscarPeriodos?.addEventListener("input", () => {
+    clearTimeout(_tempBuscarPer);
+    _tempBuscarPer = setTimeout(aplicarFiltrosPeriodo, 250);
+  });
+  filtroPerEst?.addEventListener("change", aplicarFiltrosPeriodo);
+  botonLimpiarPer?.addEventListener("click", () => {
+    if (campoBuscarPeriodos) campoBuscarPeriodos.value = "";
+    if (filtroPerEst) filtroPerEst.value = "";
+    aplicarFiltrosPeriodo();
+  });
+
+  function aplicarFiltrosPeriodo() {
+    const texto = (campoBuscarPeriodos?.value || "").toLowerCase().trim();
+    const estado = filtroPerEst?.value || "";
+    let hayVisible = false;
+
+    tbodyPeriodos.querySelectorAll("tr[data-per-id]").forEach((tr) => {
+      const nombre = (tr.dataset.perNombre || "").toLowerCase();
+      const activo = tr.dataset.perActivo;
+      const matchTexto = !texto || nombre.includes(texto);
+      const matchEstado = !estado || activo === estado;
+      const visible = matchTexto && matchEstado;
+      tr.classList.toggle("oculto-filtro", !visible);
+      if (visible) hayVisible = true;
+    });
+
+    document.getElementById("texto-sin-resultados-periodos")?.classList.toggle("oculto", hayVisible);
+  }
+
+  // Patch cargarPeriodosTabla to stamp data attributes
+  const _origCargarPer = window.cargarPeriodosTabla;
+  if (_origCargarPer) {
+    window.cargarPeriodosTabla = async function (...args) {
+      await _origCargarPer.apply(this, args);
+      // After render, stamp data attrs using cell values
+      let idx = 0;
+      tbodyPeriodos.querySelectorAll("tr").forEach((tr, i) => {
+        const cells = tr.querySelectorAll("td");
+        if (cells.length >= 4) {
+          const nombre = cells[0]?.textContent?.trim() || "";
+          const activo = cells[3]?.querySelector(".pastilla-activo") !== null ? "true" : "false";
+          tr.dataset.perId = i;
+          tr.dataset.perNombre = nombre;
+          tr.dataset.perActivo = activo;
+        }
+      });
+      aplicarFiltrosPeriodo();
+    };
+  }
+})();
+
+// --- CALIFICACIONES: filtro por estudiante y resultado ------------------
+(function () {
+  const califBuscarEst = document.getElementById("calif-buscar-estudiante");
+  const califFiltroRes = document.getElementById("calif-filtro-resultado");
+  const califTbody = document.getElementById("cuerpo-tabla-calificaciones");
+  if (!califTbody) return;
+
+  let _tempBuscarCalif;
+
+  function aplicarFiltrosCalif() {
+    const texto = (califBuscarEst?.value || "").toLowerCase().trim();
+    const resultado = califFiltroRes?.value || "";
+    let hayVisible = false;
+
+    califTbody.querySelectorAll("tr[data-calif-cuenta]").forEach((tr) => {
+      const cuenta = (tr.dataset.califCuenta || "").toLowerCase();
+      const nombre = (tr.dataset.califNombre || "").toLowerCase();
+      const res = tr.dataset.califResultado || "";
+      const matchTexto = !texto || cuenta.includes(texto) || nombre.includes(texto);
+      const matchRes = !resultado || res === resultado;
+      const visible = matchTexto && matchRes;
+      tr.classList.toggle("oculto-filtro", !visible);
+      if (visible) hayVisible = true;
+    });
+
+    const vacio = document.getElementById("texto-vacio-calificaciones");
+    if (vacio && califTbody.querySelectorAll("tr[data-calif-cuenta]").length > 0) {
+      vacio.classList.toggle("oculto", hayVisible);
+    }
+  }
+
+  califBuscarEst?.addEventListener("input", () => {
+    clearTimeout(_tempBuscarCalif);
+    _tempBuscarCalif = setTimeout(aplicarFiltrosCalif, 250);
+  });
+  califFiltroRes?.addEventListener("change", aplicarFiltrosCalif);
+
+  // Limpiar filtros calificaciones
+  document.getElementById("boton-limpiar-filtros-calificaciones")?.addEventListener("click", () => {
+    if (califBuscarEst) califBuscarEst.value = "";
+    if (califFiltroRes) califFiltroRes.value = "";
+    aplicarFiltrosCalif();
+  });
+
+  // Patch cargarListaCalificacionesSeccion to stamp data attrs on each row
+  const _origCargarCalif = window.cargarListaCalificacionesSeccion;
+  if (_origCargarCalif) {
+    window.cargarListaCalificacionesSeccion = async function (...args) {
+      await _origCargarCalif.apply(this, args);
+      // Stamp data attrs
+      califTbody.querySelectorAll("tr").forEach((tr) => {
+        const cells = tr.querySelectorAll("td");
+        if (cells.length >= 7) {
+          const cuenta = cells[0]?.textContent?.trim() || "";
+          const nombre = cells[1]?.textContent?.trim() || "";
+          const resCell = cells[6];
+          let resultado = "";
+          if (resCell?.querySelector(".pastilla-activo")) resultado = "APROBADA";
+          else if (resCell?.querySelector(".pastilla-inactivo")) resultado = "REPROBADA";
+          else resultado = "PENDIENTE";
+          tr.dataset.califCuenta = cuenta;
+          tr.dataset.califNombre = nombre;
+          tr.dataset.califResultado = resultado;
+        }
+      });
+      aplicarFiltrosCalif();
+    };
+  }
+})();
+
+// --- USUARIOS: búsqueda + filtros de rol y estado -----------------------
+(function () {
+  const tbodyUsuarios = document.getElementById("cuerpo-tabla-usuarios");
+  if (!tbodyUsuarios) return;
+
+  const campoBuscarUsuarios = document.getElementById("campo-buscar-usuarios");
+  const filtroUsuarioRol = document.getElementById("filtro-usuario-rol");
+  const filtroUsuarioEstado = document.getElementById("filtro-usuario-estado");
+  const botonLimpiarUsuarios = document.getElementById("boton-limpiar-filtros-usuarios");
+
+  let _tempBuscarUsr;
+
+  function aplicarFiltrosUsuarios() {
+    const texto = (campoBuscarUsuarios?.value || "").toLowerCase().trim();
+    const rol = filtroUsuarioRol?.value || "";
+    const estado = filtroUsuarioEstado?.value || "";
+    let hayVisible = false;
+
+    tbodyUsuarios.querySelectorAll("tr[data-usr-id]").forEach((tr) => {
+      const usuario = (tr.dataset.usrUsuario || "").toLowerCase();
+      const nombre = (tr.dataset.usrNombre || "").toLowerCase();
+      const usrRol = tr.dataset.usrRol || "";
+      const usrActivo = tr.dataset.usrActivo || "";
+      const matchTexto = !texto || usuario.includes(texto) || nombre.includes(texto);
+      const matchRol = !rol || usrRol === rol;
+      const matchEstado = !estado || usrActivo === estado;
+      const visible = matchTexto && matchRol && matchEstado;
+      tr.classList.toggle("oculto-filtro", !visible);
+      if (visible) hayVisible = true;
+    });
+
+    document.getElementById("texto-sin-resultados-usuarios")?.classList.toggle("oculto", hayVisible);
+  }
+
+  campoBuscarUsuarios?.addEventListener("input", () => {
+    clearTimeout(_tempBuscarUsr);
+    _tempBuscarUsr = setTimeout(aplicarFiltrosUsuarios, 250);
+  });
+  filtroUsuarioRol?.addEventListener("change", aplicarFiltrosUsuarios);
+  filtroUsuarioEstado?.addEventListener("change", aplicarFiltrosUsuarios);
+  botonLimpiarUsuarios?.addEventListener("click", () => {
+    if (campoBuscarUsuarios) campoBuscarUsuarios.value = "";
+    if (filtroUsuarioRol) filtroUsuarioRol.value = "";
+    if (filtroUsuarioEstado) filtroUsuarioEstado.value = "";
+    aplicarFiltrosUsuarios();
+  });
+
+  // Patch cargarUsuariosTabla to stamp data attrs
+  const _origCargarUsuarios = window.cargarUsuariosTabla;
+  if (_origCargarUsuarios) {
+    window.cargarUsuariosTabla = async function (...args) {
+      await _origCargarUsuarios.apply(this, args);
+      tbodyUsuarios.querySelectorAll("tr").forEach((tr) => {
+        const cells = tr.querySelectorAll("td");
+        if (cells.length >= 4) {
+          const usuario = cells[0]?.textContent?.trim() || "";
+          const nombre = cells[1]?.textContent?.trim() || "";
+          const rol = cells[2]?.textContent?.trim() || "";
+          const activo = cells[3]?.querySelector(".pastilla-activo") !== null ? "true" : "false";
+          tr.dataset.usrId = usuario;
+          tr.dataset.usrUsuario = usuario;
+          tr.dataset.usrNombre = nombre;
+          tr.dataset.usrRol = rol;
+          tr.dataset.usrActivo = activo;
+        }
+      });
+      aplicarFiltrosUsuarios();
+    };
+  }
+})();

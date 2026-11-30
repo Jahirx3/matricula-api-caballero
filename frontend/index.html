@@ -512,9 +512,14 @@
                 <p class="descripcion-seccion">Catálogo de materias, créditos (UV) y cadena de requisitos.</p>
               </div>
               <div class="filtros-barra">
-                <input id="campo-buscar-asignaturas" type="search" placeholder="Buscar por código o nombre..." />
-                <select id="filtro-asignatura-carrera">
+                <input id="campo-buscar-asignaturas" type="search" placeholder="Buscar por código o nombre..." aria-label="Buscar asignaturas" />
+                <select id="filtro-asignatura-carrera" aria-label="Filtrar por carrera">
                   <option value="">Todas las carreras</option>
+                </select>
+                <select id="filtro-asignatura-estado" aria-label="Filtrar por estado">
+                  <option value="">Todos los estados</option>
+                  <option value="true">Activas</option>
+                  <option value="false">Inactivas</option>
                 </select>
                 <button id="boton-limpiar-filtros-asignaturas" type="button" class="boton-secundario boton-chico">
                   Limpiar
@@ -587,11 +592,15 @@
                 <p class="descripcion-seccion">Espacios físicos disponibles y su capacidad máxima.</p>
               </div>
               <div class="filtros-barra">
-                <select id="filtro-aula-estado">
+                <input id="campo-buscar-aulas" type="search" placeholder="Buscar por código o edificio..." aria-label="Buscar aulas" />
+                <select id="filtro-aula-estado" aria-label="Filtrar por estado">
                   <option value="">Todas las aulas</option>
                   <option value="true">Solo activas</option>
                   <option value="false">Solo inactivas</option>
                 </select>
+                <button id="boton-limpiar-filtros-aulas" type="button" class="boton-secundario boton-chico">
+                  Limpiar
+                </button>
               </div>
             </div>
             <div class="contenedor-tabla">
@@ -668,6 +677,17 @@
                 <h2>Períodos académicos</h2>
                 <p class="descripcion-seccion">Calendario de períodos y vigencia para matrícula.</p>
               </div>
+              <div class="filtros-barra">
+                <input id="campo-buscar-periodos" type="search" placeholder="Buscar por año o período (ej. 2026)..." aria-label="Buscar períodos" />
+                <select id="filtro-periodo-estado" aria-label="Filtrar por estado">
+                  <option value="">Todos los estados</option>
+                  <option value="true">Activos</option>
+                  <option value="false">Inactivos</option>
+                </select>
+                <button id="boton-limpiar-filtros-periodos" type="button" class="boton-secundario boton-chico">
+                  Limpiar
+                </button>
+              </div>
             </div>
             <div class="contenedor-tabla">
               <table>
@@ -683,6 +703,9 @@
                 <tbody id="cuerpo-tabla-periodos"></tbody>
               </table>
             </div>
+            <p id="texto-sin-resultados-periodos" class="texto-vacio oculto">
+              No se encontraron períodos con ese criterio.
+            </p>
           </section>
         </div>
 
@@ -954,9 +977,19 @@
                 <select id="calif-filtro-periodo" aria-label="Período para calificaciones">
                   <option value="">Todos los períodos</option>
                 </select>
-                <select id="calif-select-seccion" aria-label="Sección a calificar" style="min-width: 280px;">
+                <select id="calif-select-seccion" aria-label="Sección a calificar" style="min-width: 260px;">
                   <option value="">Seleccione una sección...</option>
                 </select>
+                <input id="calif-buscar-estudiante" type="search" placeholder="Filtrar alumno por cuenta o nombre..." aria-label="Buscar estudiante en sección" />
+                <select id="calif-filtro-resultado" aria-label="Filtrar por resultado">
+                  <option value="">Todos los resultados</option>
+                  <option value="APROBADA">Aprobada</option>
+                  <option value="REPROBADA">Reprobada</option>
+                  <option value="PENDIENTE">Pendiente</option>
+                </select>
+                <button id="boton-limpiar-filtros-calificaciones" type="button" class="boton-secundario boton-chico">
+                  Limpiar
+                </button>
               </div>
             </div>
 
@@ -1202,6 +1235,22 @@
                 <h2>Usuarios registrados</h2>
                 <p class="descripcion-seccion">Control de cuentas con acceso al sistema académico.</p>
               </div>
+              <div class="filtros-barra">
+                <input id="campo-buscar-usuarios" type="search" placeholder="Buscar por usuario o nombre..." aria-label="Buscar usuarios" />
+                <select id="filtro-usuario-rol" aria-label="Filtrar por rol">
+                  <option value="">Todos los roles</option>
+                  <option value="ADMIN">ADMIN</option>
+                  <option value="DOCENTE">DOCENTE</option>
+                </select>
+                <select id="filtro-usuario-estado" aria-label="Filtrar por estado">
+                  <option value="">Todos los estados</option>
+                  <option value="true">Activos</option>
+                  <option value="false">Inactivos</option>
+                </select>
+                <button id="boton-limpiar-filtros-usuarios" type="button" class="boton-secundario boton-chico">
+                  Limpiar
+                </button>
+              </div>
             </div>
             <div class="contenedor-tabla">
               <table>
@@ -1217,6 +1266,9 @@
                 <tbody id="cuerpo-tabla-usuarios"></tbody>
               </table>
             </div>
+            <p id="texto-sin-resultados-usuarios" class="texto-vacio oculto">
+              No se encontraron usuarios con ese criterio.
+            </p>
           </section>
         </div>
 
