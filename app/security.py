@@ -12,7 +12,7 @@ from app.database import conexion_lectura
 # En entornos de producción, la clave secreta debe obtenerse de variables de entorno.
 CLAVE_SECRETA = os.getenv("JWT_SECRET_KEY", "clave-super-secreta-sistema-academico-2026")
 ALGORITMO = "HS256"
-MINUTOS_EXPIRACION_TOKEN = 1   # 8 horas de duración para una jornada de trabajo
+MINUTOS_EXPIRACION_TOKEN = 120  # 8 horas de duración para una jornada de trabajo
 
 # Esquema Bearer para FastAPI: lee el encabezado 'Authorization: Bearer <token>'
 # auto_error=False nos permite personalizar los mensajes de error 401

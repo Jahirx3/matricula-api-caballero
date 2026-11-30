@@ -252,3 +252,190 @@ def test_filtro_docentes_por_especialidad(cliente, headers_admin):
     datos = respuesta.json()
     assert isinstance(datos, list)
     assert all("Software" in d["especialidad"] for d in datos)
+
+
+def test_modulo_matriculas_busqueda_y_detalles(cliente, headers_admin):
+    # Probar que listar_matriculas incluye los campos extendidos y soporta búsqueda
+    respuesta = cliente.get("/api/v1/matriculas?buscar=Ana", headers=headers_admin)
+    assert respuesta.status_code == 200
+    datos = respuesta.json()
+    assert len(datos) >= 1
+    primera = datos[0]
+    assert "estudiante_cuenta" in primera
+    assert "estudiante_nombre" in primera
+    assert "horario" in primera
+    assert "docente_nombre" in primera
+
+
+def test_rechazar_dos_secciones_misma_asignatura(cliente, headers_admin):
+    # Ana ya está matriculada en la sección 2 (IS-210, Programación II en periodo 2).
+    # Creamos otra sección de IS-210 en el mismo período a diferente hora:
+    otra_seccion = {
+        "codigo": "1100",
+        "asignatura_id": 2,
+        "docente_id": 1,
+        "periodo_id": 2,
+        "aula_id": 1,
+        "dias": "MA-JU",
+        "hora_inicio": "11:00",
+        "hora_fin": "13:00",
+        "cupo_maximo": 20,
+        "estado": "ABIERTA",
+    }
+    creada = cliente.post("/api/v1/secciones", json=otra_seccion, headers=headers_admin)
+    assert creada.status_code == 201
+
+    # Intentar matricular a Ana en esta segunda sección de la misma asignatura en el mismo período
+    respuesta = cliente.post(
+        "/api/v1/matriculas",
+        json={"estudiante_id": 1, "seccion_id": creada.json()["id"]},
+        headers=headers_admin,
+    )
+    assert respuesta.status_code == 409
+    assert "ya tiene matriculada esta asignatura" in respuesta.json()["detail"].lower()
+
+
+def test_eliminar_matricula_rbac(cliente, headers_admin, headers_docente):
+    # Un docente NO puede eliminar matrículas
+    sin_permiso = cliente.delete("/api/v1/matriculas/4", headers=headers_docente)
+    assert sin_permiso.status_code == 403
+
+    # El ADMIN sí puede eliminarla
+    con_permiso = cliente.delete("/api/v1/matriculas/4", headers=headers_admin)
+    assert con_permiso.status_code == 200
+    assert "eliminadas" in con_permiso.json()["mensaje"].lower()
+
+
+def test_modulo_secciones_busqueda_y_gestion(cliente, headers_admin):
+    # Probar búsqueda por código de sección
+    res_codigo = cliente.get("/api/v1/secciones?buscar=0700", headers=headers_admin)
+    assert res_codigo.status_code == 200
+    secciones = res_codigo.json()
+    assert len(secciones) > 0
+    assert any("0700" in s["codigo"] for s in secciones)
+
+    # Probar búsqueda por nombre de asignatura
+    res_asig = cliente.get("/api/v1/secciones?buscar=Programación", headers=headers_admin)
+    assert res_asig.status_code == 200
+    assert len(res_asig.json()) > 0
+
+    # Probar crear sección válida
+    nueva = {
+        "codigo": "TEST-1",
+        "asignatura_id": 1,
+        "docente_id": 1,
+        "periodo_id": 1,
+        "aula_id": 1,
+        "dias": "VI",
+        "hora_inicio": "16:00",
+        "hora_fin": "18:00",
+        "cupo_maximo": 25,
+        "estado": "ABIERTA",
+    }
+    creada = cliente.post("/api/v1/secciones", json=nueva, headers=headers_admin)
+    assert creada.status_code == 201
+    sec_id = creada.json()["id"]
+
+    # Probar actualizar la sección (dentro de la capacidad de 30 del aula 1)
+    nueva["cupo_maximo"] = 28
+    actualizada = cliente.put(f"/api/v1/secciones/{sec_id}", json=nueva, headers=headers_admin)
+    assert actualizada.status_code == 200
+    assert actualizada.json()["cupo_maximo"] == 28
+
+    # Probar eliminar la sección recién creada (sin matrículas)
+    eliminada = cliente.delete(f"/api/v1/secciones/{sec_id}", headers=headers_admin)
+    assert eliminada.status_code == 200
+    assert "correctamente" in eliminada.json()["mensaje"].lower()
+
+
+
+def test_rechazar_asignatura_ya_aprobada(cliente, headers_admin):
+    # Ana (id=1) ya aprobó IS-110 en el período 1. Creamos una sección en período 2 sin choque de horario.
+    nueva_seccion = {
+        "codigo": "1900",
+        "asignatura_id": 1,
+        "docente_id": 2,
+        "periodo_id": 2,
+        "aula_id": 3,
+        "dias": "VI",
+        "hora_inicio": "15:00",
+        "hora_fin": "17:00",
+        "cupo_maximo": 25,
+        "estado": "ABIERTA",
+    }
+    seccion = cliente.post("/api/v1/secciones", json=nueva_seccion, headers=headers_admin)
+    assert seccion.status_code == 201
+
+    respuesta = cliente.post(
+        "/api/v1/matriculas",
+        json={"estudiante_id": 1, "seccion_id": seccion.json()["id"]},
+        headers=headers_admin,
+    )
+    assert respuesta.status_code == 409
+    assert "ya aprobó" in respuesta.json()["detail"].lower()
+
+
+def test_gestion_usuarios_y_cambio_clave(cliente, headers_admin, headers_docente):
+    # Docente no puede listar ni crear usuarios
+    assert cliente.get("/api/v1/auth/usuarios", headers=headers_docente).status_code == 403
+
+    # Admin lista usuarios iniciales
+    lista = cliente.get("/api/v1/auth/usuarios", headers=headers_admin)
+    assert lista.status_code == 200
+    assert len(lista.json()) >= 2
+
+    # Admin crea nuevo usuario docente
+    creado = cliente.post(
+        "/api/v1/auth/usuarios",
+        json={
+            "usuario": "docente2",
+            "nombre_completo": "Laura Gómez",
+            "clave": "clave123",
+            "rol": "DOCENTE",
+        },
+        headers=headers_admin,
+    )
+    assert creado.status_code == 201
+    nuevo_id = creado.json()["id"]
+
+    # Login con el nuevo usuario
+    login = cliente.post(
+        "/api/v1/auth/login",
+        json={"usuario": "docente2", "clave": "clave123"},
+    )
+    assert login.status_code == 200
+    token_nuevo = login.json()["access_token"]
+    headers_nuevo = {"Authorization": f"Bearer {token_nuevo}"}
+
+    # Cambiar su propia contraseña
+    cambio = cliente.post(
+        "/api/v1/auth/cambiar-clave",
+        json={"clave_actual": "clave123", "clave_nueva": "nueva456"},
+        headers=headers_nuevo,
+    )
+    assert cambio.status_code == 200
+
+    # Verificar login con nueva contraseña
+    login2 = cliente.post(
+        "/api/v1/auth/login",
+        json={"usuario": "docente2", "clave": "nueva456"},
+    )
+    assert login2.status_code == 200
+
+    # Admin desactiva el usuario
+    desact = cliente.patch(
+        f"/api/v1/auth/usuarios/{nuevo_id}/estado",
+        headers=headers_admin,
+    )
+    assert desact.status_code == 200
+    assert desact.json()["activo"] is False
+
+
+def test_resumen_carreras(cliente, headers_admin):
+    respuesta = cliente.get("/api/v1/reportes/resumen-carreras", headers=headers_admin)
+    assert respuesta.status_code == 200
+    datos = respuesta.json()
+    assert isinstance(datos, list)
+    assert len(datos) >= 2
+    assert "estudiantes_activos" in datos[0]
+    assert "asignaturas_activas" in datos[0]

@@ -1,12 +1,17 @@
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.database import conexion_lectura, transaccion
 from app.helpers import filas_a_lista, obtener_o_404
 from app.schemas import MatriculaEntrada, MatriculaRespuesta, MensajeRespuesta
+from app.security import obtener_usuario_actual, requerir_rol
 from app.services.matricula_service import validar_nueva_matricula
 
 
-router = APIRouter(prefix="/matriculas", tags=["Matrículas"])
+router = APIRouter(
+    prefix="/matriculas",
+    tags=["Matrículas"],
+    dependencies=[Depends(obtener_usuario_actual)],
+)
 
 
 CONSULTA_BASE = """
@@ -15,17 +20,25 @@ CONSULTA_BASE = """
            m.seccion_id, a.codigo AS asignatura_codigo,
            a.nombre AS asignatura_nombre, s.codigo AS seccion_codigo,
            p.anio || '-' || p.numero AS periodo_nombre,
-           m.fecha_matricula, m.estado
+           m.fecha_matricula, m.estado,
+           s.dias,
+           s.hora_inicio || ' - ' || s.hora_fin AS horario,
+           au.codigo AS aula_codigo,
+           d.nombres || ' ' || d.apellidos AS docente_nombre,
+           a.unidades_valorativas
     FROM matriculas m
     JOIN estudiantes e ON e.id = m.estudiante_id
     JOIN secciones s ON s.id = m.seccion_id
     JOIN asignaturas a ON a.id = s.asignatura_id
     JOIN periodos p ON p.id = s.periodo_id
+    JOIN docentes d ON d.id = s.docente_id
+    LEFT JOIN aulas au ON au.id = s.aula_id
 """
 
 
 @router.get("", response_model=list[MatriculaRespuesta])
 def listar_matriculas(
+    buscar: str | None = Query(default=None, max_length=100),
     estudiante_id: int | None = Query(default=None, gt=0),
     seccion_id: int | None = Query(default=None, gt=0),
     periodo_id: int | None = Query(default=None, gt=0),
@@ -36,6 +49,13 @@ def listar_matriculas(
 ):
     condiciones: list[str] = []
     parametros: list[object] = []
+    if buscar:
+        condiciones.append(
+            "(e.cuenta LIKE ? OR e.nombres LIKE ? OR e.apellidos LIKE ? "
+            "OR a.codigo LIKE ? OR a.nombre LIKE ? OR s.codigo LIKE ?)"
+        )
+        patron = f"%{buscar}%"
+        parametros.extend([patron] * 6)
     for columna, valor in (
         ("m.estudiante_id", estudiante_id),
         ("m.seccion_id", seccion_id),
@@ -129,11 +149,14 @@ def cancelar_matricula(matricula_id: int):
     return {"mensaje": "Matrícula cancelada; el cupo quedó disponible"}
 
 
-@router.delete("/{matricula_id}", response_model=MensajeRespuesta)
+@router.delete(
+    "/{matricula_id}",
+    response_model=MensajeRespuesta,
+    dependencies=[Depends(requerir_rol("ADMIN"))],
+)
 def eliminar_matricula(matricula_id: int):
     """Ruta didáctica; en producción normalmente se conservaría el historial."""
     with transaccion() as conexion:
         obtener_o_404(conexion, "matriculas", matricula_id, "Matrícula")
         conexion.execute("DELETE FROM matriculas WHERE id = ?", (matricula_id,))
     return {"mensaje": "Matrícula y su calificación fueron eliminadas"}
-

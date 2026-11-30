@@ -27,6 +27,15 @@ class UsuarioRespuesta(BaseModel):
     rol: RolUsuario
 
 
+class UsuarioLoginRespuesta(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    id: int
+    usuario: str
+    nombre_completo: str
+    rol: RolUsuario
+
+
 class CarreraEntrada(BaseModel):
     codigo: str = Field(min_length=2, max_length=10)
     nombre: str = Field(min_length=4, max_length=120)
@@ -150,6 +159,8 @@ class SeccionRespuesta(SeccionEntrada):
     docente_nombre: str
     periodo_nombre: str
     aula_codigo: str | None = None
+    requisito_codigo: str | None = None
+    requisito_nombre: str | None = None
     matriculados: int
     cupos_disponibles: int
 
@@ -171,6 +182,11 @@ class MatriculaRespuesta(BaseModel):
     periodo_nombre: str
     fecha_matricula: str
     estado: EstadoMatricula
+    dias: str | None = None
+    horario: str | None = None
+    aula_codigo: str | None = None
+    docente_nombre: str | None = None
+    unidades_valorativas: int | None = None
 
 
 class CalificacionEntrada(BaseModel):

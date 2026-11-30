@@ -36,6 +36,28 @@ class UsuarioLoginRespuesta(BaseModel):
     rol: RolUsuario
 
 
+class UsuarioCrear(BaseModel):
+    usuario: str = Field(min_length=3, max_length=40, pattern=r"^[a-zA-Z0-9._-]+$")
+    nombre_completo: str = Field(min_length=3, max_length=120)
+    clave: str = Field(min_length=6, max_length=100)
+    rol: RolUsuario = "DOCENTE"
+    activo: bool = True
+
+
+class UsuarioListadoRespuesta(BaseModel):
+    id: int
+    usuario: str
+    nombre_completo: str
+    rol: RolUsuario
+    activo: bool
+    creado_en: str
+
+
+class CambioClaveEntrada(BaseModel):
+    clave_actual: str = Field(min_length=4, max_length=100)
+    clave_nueva: str = Field(min_length=6, max_length=100)
+
+
 class CarreraEntrada(BaseModel):
     codigo: str = Field(min_length=2, max_length=10)
     nombre: str = Field(min_length=4, max_length=120)
@@ -159,6 +181,8 @@ class SeccionRespuesta(SeccionEntrada):
     docente_nombre: str
     periodo_nombre: str
     aula_codigo: str | None = None
+    requisito_codigo: str | None = None
+    requisito_nombre: str | None = None
     matriculados: int
     cupos_disponibles: int
 
@@ -180,6 +204,11 @@ class MatriculaRespuesta(BaseModel):
     periodo_nombre: str
     fecha_matricula: str
     estado: EstadoMatricula
+    dias: str | None = None
+    horario: str | None = None
+    aula_codigo: str | None = None
+    docente_nombre: str | None = None
+    unidades_valorativas: int | None = None
 
 
 class CalificacionEntrada(BaseModel):

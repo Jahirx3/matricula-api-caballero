@@ -20,6 +20,8 @@ CONSULTA_BASE = """
            d.nombres || ' ' || d.apellidos AS docente_nombre,
            p.anio || '-' || p.numero AS periodo_nombre,
            au.codigo AS aula_codigo,
+           r.codigo AS requisito_codigo,
+           r.nombre AS requisito_nombre,
            COUNT(CASE WHEN m.estado <> 'CANCELADA' THEN 1 END) AS matriculados,
            s.cupo_maximo - COUNT(
                CASE WHEN m.estado <> 'CANCELADA' THEN 1 END
@@ -29,6 +31,7 @@ CONSULTA_BASE = """
     JOIN docentes d ON d.id = s.docente_id
     JOIN periodos p ON p.id = s.periodo_id
     LEFT JOIN aulas au ON au.id = s.aula_id
+    LEFT JOIN asignaturas r ON r.id = a.requisito_id
     LEFT JOIN matriculas m ON m.seccion_id = s.id
 """
 
@@ -37,7 +40,7 @@ AGRUPACION = """
     GROUP BY s.id, s.codigo, s.asignatura_id, s.docente_id, s.periodo_id,
               s.aula_id, s.dias, s.hora_inicio, s.hora_fin, s.cupo_maximo,
               s.estado, a.codigo, a.nombre, d.nombres, d.apellidos,
-              p.anio, p.numero, au.codigo
+              p.anio, p.numero, au.codigo, r.codigo, r.nombre
 """
 
 
@@ -89,6 +92,7 @@ def listar_secciones(
         default=None, pattern="^(ABIERTA|CERRADA|FINALIZADA)$"
     ),
     solo_con_cupo: bool = False,
+    buscar: str | None = None,
 ):
     condiciones: list[str] = []
     parametros: list[object] = []
@@ -103,6 +107,13 @@ def listar_secciones(
     if estado:
         condiciones.append("s.estado = ?")
         parametros.append(estado)
+    if buscar and buscar.strip():
+        termino = f"%{buscar.strip()}%"
+        condiciones.append(
+            "(s.codigo LIKE ? OR a.codigo LIKE ? OR a.nombre LIKE ? OR "
+            "d.nombres LIKE ? OR d.apellidos LIKE ? OR au.codigo LIKE ?)"
+        )
+        parametros.extend([termino] * 6)
 
     where = f"WHERE {' AND '.join(condiciones)}" if condiciones else ""
     having = (

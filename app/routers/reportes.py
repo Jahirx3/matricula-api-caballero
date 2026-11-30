@@ -187,3 +187,30 @@ def carga_docente(
         "total_secciones": len(secciones),
         "secciones": filas_a_lista(secciones),
     }
+
+
+@router.get("/resumen-carreras")
+def resumen_carreras():
+    """Devuelve estadísticas consolidadas por carrera para el panel y reportes."""
+    with conexion_lectura() as conexion:
+        filas = conexion.execute(
+            """
+            SELECT c.id,
+                   c.codigo,
+                   c.nombre,
+                   c.activo,
+                   COUNT(DISTINCT CASE WHEN e.estado = 'ACTIVO' THEN e.id END) AS estudiantes_activos,
+                   COUNT(DISTINCT CASE WHEN a.activo = 1 THEN a.id END) AS asignaturas_activas,
+                   COUNT(DISTINCT CASE WHEN m.estado = 'MATRICULADA' THEN m.id END) AS matriculas_activas,
+                   COUNT(DISTINCT CASE WHEN m.estado = 'APROBADA' THEN m.id END) AS aprobadas,
+                   COUNT(DISTINCT CASE WHEN m.estado = 'REPROBADA' THEN m.id END) AS reprobadas
+            FROM carreras c
+            LEFT JOIN estudiantes e ON e.carrera_id = c.id
+            LEFT JOIN asignaturas a ON a.carrera_id = c.id
+            LEFT JOIN secciones s ON s.asignatura_id = a.id
+            LEFT JOIN matriculas m ON m.seccion_id = s.id
+            GROUP BY c.id, c.codigo, c.nombre, c.activo
+            ORDER BY estudiantes_activos DESC, c.nombre
+            """
+        ).fetchall()
+    return filas_a_lista(filas)

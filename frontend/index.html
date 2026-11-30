@@ -4,8 +4,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sistema Académico</title>
-  <link rel="stylesheet" href="/styles.css?v=10" />
+  <title>Sistema Académico — Gestión Universitaria</title>
+  <link rel="stylesheet" href="/styles.css?v=20" />
 </head>
 
 <body>
@@ -13,9 +13,9 @@
   <!-- ===================== VISTA: LOGIN ===================== -->
   <section id="vista-login" class="vista vista-login">
     <div class="tarjeta-login">
-      <p class="etiqueta">PROGRAMACIÓN III · PROYECTO DE CURSO</p>
+      <p class="etiqueta">REGISTRO ACADÉMICO · SISTEMA INTEGRAL</p>
       <h1>Sistema Académico</h1>
-      <p class="subtitulo">Inicia sesión para ver el panel general.</p>
+      <p class="subtitulo">Ingresa tus credenciales institucionales para acceder.</p>
 
       <form id="formulario-login">
         <label for="campo-usuario">Usuario</label>
@@ -30,7 +30,7 @@
       <p id="mensaje-login" class="mensaje-error" aria-live="polite"></p>
 
       <div class="ayuda-usuarios">
-        <p>Usuarios de prueba:</p>
+        <p>Credenciales de demostración:</p>
         <code>admin / admin123</code> · <code>docente / docente123</code>
       </div>
     </div>
@@ -42,57 +42,75 @@
     <!-- 1. BARRA LATERAL (SIDEBAR) -->
     <aside class="sidebar">
       <div class="sidebar-header">
-        <div class="logo-icono">🎓</div>
+        <div class="logo-marca">SA</div>
         <div>
-          <h2 class="sidebar-titulo">Académico</h2>
-          <span class="sidebar-subtitulo">v2.0 · FastAPI</span>
+          <h2 class="sidebar-titulo">Sistema Académico</h2>
+          <span class="sidebar-subtitulo">FastAPI · SQLite</span>
         </div>
       </div>
 
       <nav class="sidebar-nav">
-        <!-- Grupo: General -->
-        <p class="grupo-titulo">GENERAL</p>
+        <p class="grupo-titulo">General</p>
         <a href="#dashboard" class="nav-item activo" data-seccion="dashboard">
-          <span class="icono">📊</span>
+          <span class="nav-codigo">01</span>
           <span>Panel General</span>
         </a>
 
-        <!-- Grupo: Personas -->
-        <p class="grupo-titulo">PERSONAS</p>
+        <p class="grupo-titulo">Personas</p>
         <a href="#estudiantes" class="nav-item" data-seccion="estudiantes">
-          <span class="icono">👨‍🎓</span>
+          <span class="nav-codigo">02</span>
           <span>Estudiantes</span>
         </a>
         <a href="#docentes" class="nav-item" data-seccion="docentes">
-          <span class="icono">👨‍🏫</span>
+          <span class="nav-codigo">03</span>
           <span>Docentes</span>
         </a>
 
-        <!-- Grupo: Oferta Académica -->
-        <p class="grupo-titulo">ACADÉMICO</p>
+        <p class="grupo-titulo">Catálogos</p>
         <a href="#carreras" class="nav-item" data-seccion="carreras">
-          <span class="icono">🏛️</span>
+          <span class="nav-codigo">04</span>
           <span>Carreras</span>
         </a>
+        <a href="#asignaturas" class="nav-item" data-seccion="asignaturas">
+          <span class="nav-codigo">05</span>
+          <span>Asignaturas</span>
+        </a>
         <a href="#aulas" class="nav-item" data-seccion="aulas">
-          <span class="icono">🏫</span>
+          <span class="nav-codigo">06</span>
           <span>Aulas</span>
         </a>
+        <a href="#periodos" class="nav-item" data-seccion="periodos">
+          <span class="nav-codigo">07</span>
+          <span>Períodos</span>
+        </a>
 
-        <!-- Grupo: Operaciones -->
-        <p class="grupo-titulo">OPERACIONES</p>
+        <p class="grupo-titulo">Operaciones</p>
         <a href="#secciones" class="nav-item" data-seccion="secciones">
-          <span class="icono">👥</span>
+          <span class="nav-codigo">08</span>
           <span>Secciones</span>
         </a>
         <a href="#matriculas" class="nav-item" data-seccion="matriculas">
-          <span class="icono">📝</span>
+          <span class="nav-codigo">09</span>
           <span>Matrículas</span>
+        </a>
+        <a href="#calificaciones" class="nav-item" data-seccion="calificaciones">
+          <span class="nav-codigo">10</span>
+          <span>Calificaciones</span>
+        </a>
+
+        <p class="grupo-titulo">Análisis y Control</p>
+        <a href="#reportes" class="nav-item" data-seccion="reportes">
+          <span class="nav-codigo">11</span>
+          <span>Reportes y Actas</span>
+        </a>
+        <a href="#usuarios" class="nav-item solo-admin" data-seccion="usuarios">
+          <span class="nav-codigo">12</span>
+          <span>Usuarios</span>
         </a>
       </nav>
     </aside>
 
-    <!-- Overlay oscuro para cerrar la sidebar en pantallas móviles al tocar afuera -->
+    <!-- Overlay móvil -->
     <div id="overlay-sidebar" class="overlay-sidebar oculto"></div>
 
     <!-- 2. CONTENIDO DERECHO -->
@@ -111,21 +129,75 @@
         </div>
         <div class="acciones-barra">
           <span id="chip-usuario" class="chip-usuario"></span>
-          <button id="boton-actualizar" class="boton-secundario">Actualizar</button>
-          <button id="boton-salir" class="boton-secundario">Cerrar sesión</button>
+          <button id="boton-cambiar-clave" class="boton-secundario boton-chico" type="button">Cambiar clave</button>
+          <button id="boton-actualizar" class="boton-secundario boton-chico" type="button">Actualizar</button>
+          <button id="boton-salir" class="boton-secundario boton-chico" type="button">Cerrar sesión</button>
         </div>
       </header>
 
       <main class="contenido">
-        <!-- SECCIÓN: DASHBOARD (INDICADORES) -->
+
+        <!-- ==================== 01. DASHBOARD ==================== -->
         <div id="seccion-dashboard" class="seccion-modulo">
           <section class="fila-tarjetas" id="fila-tarjetas" aria-label="Indicadores generales"></section>
           <p id="texto-periodo" class="texto-periodo"></p>
+
+          <div class="rejilla-dos-columnas">
+            <section class="tarjeta">
+              <div class="encabezado-tarjeta">
+                <div>
+                  <h2>Resumen por carrera</h2>
+                  <p class="descripcion-seccion">Distribución de estudiantes activos, asignaturas y matrículas.</p>
+                </div>
+              </div>
+              <div class="contenedor-tabla">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Carrera</th>
+                      <th>Estudiantes</th>
+                      <th>Asignaturas</th>
+                      <th>Activas</th>
+                      <th>Aprobadas</th>
+                    </tr>
+                  </thead>
+                  <tbody id="cuerpo-resumen-carreras"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="tarjeta">
+              <div class="encabezado-tarjeta">
+                <div>
+                  <h2>Accesos directos</h2>
+                  <p class="descripcion-seccion">Operaciones frecuentes del período académico.</p>
+                </div>
+              </div>
+              <div class="lista-accesos">
+                <button type="button" class="boton-acceso-rapido" data-ir="matriculas">
+                  <strong>Nueva matrícula</strong>
+                  <span>Inscribir estudiante en sección</span>
+                </button>
+                <button type="button" class="boton-acceso-rapido" data-ir="calificaciones">
+                  <strong>Registrar notas</strong>
+                  <span>Evaluar parciales por sección</span>
+                </button>
+                <button type="button" class="boton-acceso-rapido" data-ir="secciones">
+                  <strong>Oferta académica</strong>
+                  <span>Consultar secciones y cupos</span>
+                </button>
+                <button type="button" class="boton-acceso-rapido" data-ir="reportes">
+                  <strong>Actas e historiales</strong>
+                  <span>Imprimir o exportar a CSV</span>
+                </button>
+              </div>
+            </section>
+          </div>
         </div>
 
-        <!-- SECCIÓN: ESTUDIANTES -->
+        <!-- ==================== 02. ESTUDIANTES ==================== -->
         <div id="seccion-estudiantes" class="seccion-modulo oculto">
-          <section class="tarjeta tarjeta-formulario">
+          <section class="tarjeta tarjeta-formulario solo-admin">
             <div class="encabezado-tarjeta">
               <h2 id="titulo-formulario">Nuevo estudiante</h2>
             </div>
@@ -200,7 +272,7 @@
                   <option value="INACTIVO">Inactivo</option>
                   <option value="GRADUADO">Graduado</option>
                 </select>
-                <button id="boton-limpiar-filtros-estudiantes" type="button" class="boton-secundario boton-chico" title="Restablecer filtros">
+                <button id="boton-limpiar-filtros-estudiantes" type="button" class="boton-secundario boton-chico">
                   Limpiar
                 </button>
               </div>
@@ -227,9 +299,9 @@
           </section>
         </div>
 
-        <!-- SECCIÓN: DOCENTES -->
+        <!-- ==================== 03. DOCENTES ==================== -->
         <div id="seccion-docentes" class="seccion-modulo oculto">
-          <section class="tarjeta tarjeta-formulario">
+          <section class="tarjeta tarjeta-formulario solo-admin">
             <div class="encabezado-tarjeta">
               <h2 id="titulo-formulario-docente">Nuevo docente</h2>
             </div>
@@ -245,7 +317,7 @@
               </div>
               <div class="campo">
                 <label for="docente-empleado">Número de empleado</label>
-                <input id="docente-empleado" required placeholder="EMP-010" />
+                <input id="docente-empleado" required placeholder="DOC-004" />
               </div>
               <div class="campo">
                 <label for="docente-correo">Correo</label>
@@ -253,7 +325,7 @@
               </div>
               <div class="campo">
                 <label for="docente-especialidad">Especialidad</label>
-                <input id="docente-especialidad" placeholder="Ingeniería de Software" />
+                <input id="docente-especialidad" required minlength="3" placeholder="Ingeniería de Software" />
               </div>
               <div class="campo">
                 <label for="docente-estado">Estado</label>
@@ -285,7 +357,7 @@
                   <option value="ACTIVO">Activo</option>
                   <option value="INACTIVO">Inactivo</option>
                 </select>
-                <button id="boton-limpiar-filtros-docentes" type="button" class="boton-secundario boton-chico" title="Restablecer filtros">
+                <button id="boton-limpiar-filtros-docentes" type="button" class="boton-secundario boton-chico">
                   Limpiar
                 </button>
               </div>
@@ -311,9 +383,9 @@
           </section>
         </div>
 
-        <!-- SECCIÓN: CARRERAS -->
+        <!-- ==================== 04. CARRERAS ==================== -->
         <div id="seccion-carreras" class="seccion-modulo oculto">
-          <section class="tarjeta tarjeta-formulario">
+          <section class="tarjeta tarjeta-formulario solo-admin">
             <div class="encabezado-tarjeta">
               <h2 id="titulo-formulario-carrera">Nueva carrera</h2>
             </div>
@@ -361,7 +433,7 @@
                   <option value="true">Activas</option>
                   <option value="false">Inactivas</option>
                 </select>
-                <button id="boton-limpiar-filtros-carreras" type="button" class="boton-secundario boton-chico" title="Restablecer filtros">
+                <button id="boton-limpiar-filtros-carreras" type="button" class="boton-secundario boton-chico">
                   Limpiar
                 </button>
               </div>
@@ -386,17 +458,768 @@
           </section>
         </div>
 
-        <!-- SECCIÓN: MÓDULOS EN CONSTRUCCIÓN -->
-        <div id="seccion-generica" class="seccion-modulo oculto">
-          <div class="tarjeta" style="padding: 32px; text-align: center;">
-            <div style="font-size: 48px; margin-bottom: 12px;">🚧</div>
-            <h2 id="mensaje-modulo-pendiente" style="margin-bottom: 8px;">Módulo en construcción</h2>
-            <p id="subtitulo-modulo-pendiente" class="subtitulo" style="margin-bottom: 16px;">
-              Este módulo se conectará con su respectivo router en FastAPI.
+        <!-- ==================== 05. ASIGNATURAS ==================== -->
+        <div id="seccion-asignaturas" class="seccion-modulo oculto">
+          <section class="tarjeta tarjeta-formulario solo-admin">
+            <div class="encabezado-tarjeta">
+              <h2 id="titulo-formulario-asignatura">Nueva asignatura</h2>
+            </div>
+            <form id="formulario-asignatura" class="rejilla-formulario">
+              <input type="hidden" id="asignatura-form-id" />
+              <div class="campo">
+                <label for="asignatura-codigo">Código</label>
+                <input id="asignatura-codigo" required minlength="3" maxlength="15" placeholder="IS-410" />
+              </div>
+              <div class="campo">
+                <label for="asignatura-nombre">Nombre</label>
+                <input id="asignatura-nombre" required minlength="3" maxlength="120" placeholder="Ingeniería de Software" />
+              </div>
+              <div class="campo">
+                <label for="asignatura-uv">Unidades valorativas (UV)</label>
+                <input id="asignatura-uv" type="number" required min="1" max="8" value="4" />
+              </div>
+              <div class="campo">
+                <label for="asignatura-carrera">Carrera</label>
+                <select id="asignatura-carrera" required></select>
+              </div>
+              <div class="campo">
+                <label for="asignatura-requisito">Requisito previo (opcional)</label>
+                <select id="asignatura-requisito">
+                  <option value="">Sin requisito</option>
+                </select>
+              </div>
+              <div class="campo">
+                <label for="asignatura-activo">Estado</label>
+                <select id="asignatura-activo">
+                  <option value="true">Activa</option>
+                  <option value="false">Inactiva</option>
+                </select>
+              </div>
+              <div class="acciones-formulario">
+                <button type="submit" id="boton-guardar-asignatura">Guardar asignatura</button>
+                <button type="button" id="boton-cancelar-asignatura" class="boton-secundario oculto">
+                  Cancelar edición
+                </button>
+              </div>
+            </form>
+            <p id="mensaje-formulario-asignatura" class="mensaje-error" aria-live="polite"></p>
+          </section>
+
+          <section class="tarjeta tarjeta-tabla">
+            <div class="encabezado-tarjeta">
+              <div>
+                <h2>Asignaturas</h2>
+                <p class="descripcion-seccion">Catálogo de materias, créditos (UV) y cadena de requisitos.</p>
+              </div>
+              <div class="filtros-barra">
+                <input id="campo-buscar-asignaturas" type="search" placeholder="Buscar por código o nombre..." />
+                <select id="filtro-asignatura-carrera">
+                  <option value="">Todas las carreras</option>
+                </select>
+                <button id="boton-limpiar-filtros-asignaturas" type="button" class="boton-secundario boton-chico">
+                  Limpiar
+                </button>
+              </div>
+            </div>
+            <div class="contenedor-tabla">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Código</th>
+                    <th>Asignatura</th>
+                    <th>UV</th>
+                    <th>Carrera</th>
+                    <th>Requisito</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="cuerpo-tabla-asignaturas"></tbody>
+              </table>
+            </div>
+            <p id="texto-sin-resultados-asignaturas" class="texto-vacio oculto">
+              No se encontraron asignaturas con ese criterio.
             </p>
-            <span class="chip-usuario" id="badge-api-ruta">Ruta API</span>
-          </div>
+          </section>
         </div>
+
+        <!-- ==================== 06. AULAS ==================== -->
+        <div id="seccion-aulas" class="seccion-modulo oculto">
+          <section class="tarjeta tarjeta-formulario solo-admin">
+            <div class="encabezado-tarjeta">
+              <h2 id="titulo-formulario-aula">Nueva aula</h2>
+            </div>
+            <form id="formulario-aula" class="rejilla-formulario">
+              <input type="hidden" id="aula-form-id" />
+              <div class="campo">
+                <label for="aula-codigo">Código</label>
+                <input id="aula-codigo" required minlength="2" maxlength="20" placeholder="LAB-03" />
+              </div>
+              <div class="campo">
+                <label for="aula-edificio">Edificio</label>
+                <input id="aula-edificio" required minlength="2" maxlength="80" placeholder="Edificio A" />
+              </div>
+              <div class="campo">
+                <label for="aula-capacidad">Capacidad</label>
+                <input id="aula-capacidad" type="number" required min="1" max="200" value="30" />
+              </div>
+              <div class="campo">
+                <label for="aula-activo">Estado</label>
+                <select id="aula-activo">
+                  <option value="true">Activa</option>
+                  <option value="false">Inactiva</option>
+                </select>
+              </div>
+              <div class="acciones-formulario">
+                <button type="submit" id="boton-guardar-aula">Guardar aula</button>
+                <button type="button" id="boton-cancelar-aula" class="boton-secundario oculto">
+                  Cancelar edición
+                </button>
+              </div>
+            </form>
+            <p id="mensaje-formulario-aula" class="mensaje-error" aria-live="polite"></p>
+          </section>
+
+          <section class="tarjeta tarjeta-tabla">
+            <div class="encabezado-tarjeta">
+              <div>
+                <h2>Aulas y laboratorios</h2>
+                <p class="descripcion-seccion">Espacios físicos disponibles y su capacidad máxima.</p>
+              </div>
+              <div class="filtros-barra">
+                <select id="filtro-aula-estado">
+                  <option value="">Todas las aulas</option>
+                  <option value="true">Solo activas</option>
+                  <option value="false">Solo inactivas</option>
+                </select>
+              </div>
+            </div>
+            <div class="contenedor-tabla">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Código</th>
+                    <th>Edificio</th>
+                    <th>Capacidad</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="cuerpo-tabla-aulas"></tbody>
+              </table>
+            </div>
+            <p id="texto-sin-resultados-aulas" class="texto-vacio oculto">
+              No hay aulas registradas.
+            </p>
+          </section>
+        </div>
+
+        <!-- ==================== 07. PERÍODOS ==================== -->
+        <div id="seccion-periodos" class="seccion-modulo oculto">
+          <section class="tarjeta tarjeta-formulario solo-admin">
+            <div class="encabezado-tarjeta">
+              <div>
+                <h2 id="titulo-formulario-periodo">Nuevo período académico</h2>
+                <p class="descripcion-seccion">Al marcar un período como activo, los demás se desactivan automáticamente.</p>
+              </div>
+            </div>
+            <form id="formulario-periodo" class="rejilla-formulario">
+              <input type="hidden" id="periodo-form-id" />
+              <div class="campo">
+                <label for="periodo-anio">Año</label>
+                <input id="periodo-anio" type="number" required min="2020" max="2100" value="2027" />
+              </div>
+              <div class="campo">
+                <label for="periodo-numero">Número (1, 2 o 3)</label>
+                <select id="periodo-numero" required>
+                  <option value="1">1 (Primer período)</option>
+                  <option value="2">2 (Segundo período)</option>
+                  <option value="3">3 (Tercer período)</option>
+                </select>
+              </div>
+              <div class="campo">
+                <label for="periodo-inicio">Fecha de inicio</label>
+                <input id="periodo-inicio" type="date" required />
+              </div>
+              <div class="campo">
+                <label for="periodo-fin">Fecha de finalización</label>
+                <input id="periodo-fin" type="date" required />
+              </div>
+              <div class="campo">
+                <label for="periodo-activo">Estado</label>
+                <select id="periodo-activo">
+                  <option value="false">Inactivo / Histórico</option>
+                  <option value="true">Activo (Matrícula vigente)</option>
+                </select>
+              </div>
+              <div class="acciones-formulario">
+                <button type="submit" id="boton-guardar-periodo">Guardar período</button>
+                <button type="button" id="boton-cancelar-periodo" class="boton-secundario oculto">
+                  Cancelar edición
+                </button>
+              </div>
+            </form>
+            <p id="mensaje-formulario-periodo" class="mensaje-error" aria-live="polite"></p>
+          </section>
+
+          <section class="tarjeta tarjeta-tabla">
+            <div class="encabezado-tarjeta">
+              <div>
+                <h2>Períodos académicos</h2>
+                <p class="descripcion-seccion">Calendario de períodos y vigencia para matrícula.</p>
+              </div>
+            </div>
+            <div class="contenedor-tabla">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Período</th>
+                    <th>Fecha inicio</th>
+                    <th>Fecha fin</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="cuerpo-tabla-periodos"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <!-- ==================== 08. SECCIONES ==================== -->
+        <div id="seccion-secciones" class="seccion-modulo oculto">
+          <section class="tarjeta tarjeta-formulario solo-admin">
+            <div class="encabezado-tarjeta">
+              <div>
+                <h2 id="titulo-formulario-seccion">Nueva sección académica</h2>
+                <p class="descripcion-seccion">Define la oferta académica asignando asignatura, docente, aula y horario.</p>
+              </div>
+            </div>
+
+            <form id="formulario-seccion" class="rejilla-formulario">
+              <input type="hidden" id="seccion-form-id" />
+
+              <div class="campo">
+                <label for="seccion-periodo">Período académico</label>
+                <select id="seccion-periodo" required></select>
+              </div>
+
+              <div class="campo">
+                <label for="seccion-asignatura">Asignatura</label>
+                <select id="seccion-asignatura" required></select>
+              </div>
+
+              <div class="campo">
+                <label for="seccion-docente">Docente titular</label>
+                <select id="seccion-docente" required></select>
+              </div>
+
+              <div class="campo">
+                <label for="seccion-aula">Aula asignada</label>
+                <select id="seccion-aula"></select>
+              </div>
+
+              <div class="campo">
+                <label for="seccion-codigo">Código de sección</label>
+                <input id="seccion-codigo" required minlength="2" maxlength="10" placeholder="Ej: 0800, 1301" />
+              </div>
+
+              <div class="campo">
+                <label for="seccion-dias">Días de impartición</label>
+                <select id="seccion-dias" required>
+                  <option value="LU-MI">LU-MI (Lunes y Miércoles)</option>
+                  <option value="MA-JU">MA-JU (Martes y Jueves)</option>
+                  <option value="LU-JU">LU-JU (Lunes a Jueves)</option>
+                  <option value="LU-VI">LU-VI (Lunes a Viernes)</option>
+                  <option value="VI">VI (Viernes)</option>
+                  <option value="SA">SA (Sábado)</option>
+                </select>
+              </div>
+
+              <div class="campo">
+                <label for="seccion-hora-inicio">Hora de inicio</label>
+                <input id="seccion-hora-inicio" type="time" required value="08:00" />
+              </div>
+
+              <div class="campo">
+                <label for="seccion-hora-fin">Hora de finalización</label>
+                <input id="seccion-hora-fin" type="time" required value="09:00" />
+              </div>
+
+              <div class="campo">
+                <label for="seccion-cupo-maximo">Cupo máximo</label>
+                <input id="seccion-cupo-maximo" type="number" min="1" max="200" required value="30" />
+              </div>
+
+              <div class="campo">
+                <label for="seccion-estado">Estado de la sección</label>
+                <select id="seccion-estado">
+                  <option value="ABIERTA">Abierta (permite matrículas)</option>
+                  <option value="CERRADA">Cerrada</option>
+                  <option value="FINALIZADA">Finalizada (período concluido)</option>
+                </select>
+              </div>
+
+              <div class="acciones-formulario">
+                <button type="submit" id="boton-guardar-seccion">Guardar sección</button>
+                <button type="button" id="boton-cancelar-seccion" class="boton-secundario oculto">
+                  Cancelar edición
+                </button>
+              </div>
+            </form>
+            <p id="mensaje-formulario-seccion" class="mensaje-error" aria-live="polite"></p>
+          </section>
+
+          <section class="tarjeta tarjeta-tabla">
+            <div class="encabezado-tarjeta">
+              <div>
+                <h2>Secciones académicas</h2>
+                <p class="descripcion-seccion">Oferta de secciones por período, horarios, docentes y disponibilidad de cupos.</p>
+              </div>
+              <div class="filtros-barra">
+                <input id="campo-buscar-secciones" type="search" placeholder="Buscar por código, asignatura, docente o aula..." />
+                <select id="filtro-secciones-periodo">
+                  <option value="">Todos los períodos</option>
+                </select>
+                <select id="filtro-secciones-asignatura">
+                  <option value="">Todas las asignaturas</option>
+                </select>
+                <select id="filtro-secciones-estado">
+                  <option value="">Todos los estados</option>
+                  <option value="ABIERTA">Abierta</option>
+                  <option value="CERRADA">Cerrada</option>
+                  <option value="FINALIZADA">Finalizada</option>
+                </select>
+                <button id="boton-limpiar-filtros-secciones" type="button" class="boton-secundario boton-chico">
+                  Limpiar
+                </button>
+              </div>
+            </div>
+
+            <div class="contenedor-tabla">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Período</th>
+                    <th>Sección</th>
+                    <th>Asignatura</th>
+                    <th>Docente</th>
+                    <th>Días y Horario</th>
+                    <th>Aula</th>
+                    <th>Cupos</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="cuerpo-tabla-secciones"></tbody>
+              </table>
+            </div>
+            <p id="texto-sin-resultados-secciones" class="texto-vacio oculto">
+              No se encontraron secciones con ese criterio de búsqueda.
+            </p>
+          </section>
+        </div>
+
+        <!-- ==================== 09. MATRÍCULAS ==================== -->
+        <div id="seccion-matriculas" class="seccion-modulo oculto">
+          <section class="tarjeta tarjeta-formulario">
+            <div class="encabezado-tarjeta">
+              <div>
+                <h2>Nueva matrícula</h2>
+                <p class="descripcion-seccion">Registra a un estudiante en una sección académica para el período activo.</p>
+              </div>
+            </div>
+
+            <form id="formulario-matricula" class="rejilla-formulario">
+              <div class="campo">
+                <label for="matricula-estudiante">Estudiante *</label>
+                <select id="matricula-estudiante" required>
+                  <option value="">Seleccione un estudiante activo...</option>
+                </select>
+              </div>
+
+              <div class="campo">
+                <label for="matricula-periodo">Período académico *</label>
+                <select id="matricula-periodo" required>
+                  <option value="">Cargando períodos...</option>
+                </select>
+              </div>
+
+              <div class="campo" style="grid-column: 1 / -1;">
+                <label for="matricula-seccion">Sección a matricular *</label>
+                <select id="matricula-seccion" required>
+                  <option value="">Primero seleccione un estudiante...</option>
+                </select>
+              </div>
+
+              <div id="tarjeta-seccion-preview" class="tarjeta-seccion-preview oculto" style="grid-column: 1 / -1;">
+                <div class="preview-grid">
+                  <div>
+                    <p class="etiqueta">Asignatura</p>
+                    <strong id="preview-asignatura">—</strong>
+                  </div>
+                  <div>
+                    <p class="etiqueta">Horario y días</p>
+                    <span id="preview-horario">—</span>
+                  </div>
+                  <div>
+                    <p class="etiqueta">Aula y docente</p>
+                    <span id="preview-aula-docente">—</span>
+                  </div>
+                  <div>
+                    <p class="etiqueta">Cupos disponibles</p>
+                    <span id="preview-cupos" class="pastilla-estado pastilla-activo">—</span>
+                  </div>
+                  <div id="preview-requisito-container" class="oculto" style="grid-column: 1 / -1;">
+                    <p class="etiqueta">Requisito previo</p>
+                    <span id="preview-requisito" class="pastilla-estado pastilla-alerta">—</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="acciones-formulario">
+                <button type="submit" id="boton-guardar-matricula">Matricular estudiante</button>
+                <button type="button" id="boton-limpiar-matricula" class="boton-secundario">Limpiar campos</button>
+              </div>
+            </form>
+            <p id="mensaje-formulario-matricula" class="mensaje-error" aria-live="polite"></p>
+          </section>
+
+          <section class="tarjeta tarjeta-tabla">
+            <div class="encabezado-tarjeta">
+              <div>
+                <h2>Matrículas registradas</h2>
+                <p class="descripcion-seccion">Historial y control de asignaturas matriculadas, cupos y estados.</p>
+              </div>
+              <div class="filtros-barra">
+                <input id="campo-buscar-matriculas" type="search" placeholder="Buscar por estudiante, cuenta o asignatura..." />
+                <select id="filtro-matricula-periodo">
+                  <option value="">Todos los períodos</option>
+                </select>
+                <select id="filtro-matricula-estado">
+                  <option value="">Todos los estados</option>
+                  <option value="MATRICULADA">Matriculada (Activa)</option>
+                  <option value="CANCELADA">Cancelada</option>
+                  <option value="APROBADA">Aprobada</option>
+                  <option value="REPROBADA">Reprobada</option>
+                </select>
+                <button id="boton-limpiar-filtros-matriculas" type="button" class="boton-secundario boton-chico">
+                  Limpiar
+                </button>
+              </div>
+            </div>
+
+            <div class="barra-resumen-matriculas" style="display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap;">
+              <span class="chip-usuario" id="contador-total-matriculas">Total: 0</span>
+              <span class="chip-usuario" id="contador-activas-matriculas">Activas: 0</span>
+              <span class="chip-usuario" id="contador-canceladas-matriculas">Canceladas: 0</span>
+              <span class="chip-usuario" id="contador-aprobadas-matriculas">Aprobadas: 0</span>
+            </div>
+
+            <div class="contenedor-tabla">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Estudiante</th>
+                    <th>Asignatura</th>
+                    <th>Sección</th>
+                    <th>Período</th>
+                    <th>Horario / Aula</th>
+                    <th>Docente</th>
+                    <th>Fecha</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="cuerpo-tabla-matriculas"></tbody>
+              </table>
+            </div>
+            <p id="texto-sin-resultados-matriculas" class="texto-vacio oculto">
+              No se encontraron matrículas con ese criterio.
+            </p>
+          </section>
+        </div>
+
+        <!-- ==================== 10. CALIFICACIONES ==================== -->
+        <div id="seccion-calificaciones" class="seccion-modulo oculto">
+          <section class="tarjeta">
+            <div class="encabezado-tarjeta">
+              <div>
+                <h2>Registro de calificaciones</h2>
+                <p class="descripcion-seccion">
+                  Selecciona una sección para ingresar o actualizar las notas de los tres parciales (aprobación con promedio >= 65).
+                </p>
+              </div>
+              <div class="filtros-barra">
+                <select id="calif-filtro-periodo" aria-label="Período para calificaciones">
+                  <option value="">Todos los períodos</option>
+                </select>
+                <select id="calif-select-seccion" aria-label="Sección a calificar" style="min-width: 280px;">
+                  <option value="">Seleccione una sección...</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="calif-info-seccion" class="tarjeta-seccion-preview oculto" style="margin-bottom: 16px;">
+              <div class="preview-grid">
+                <div>
+                  <p class="etiqueta">Asignatura</p>
+                  <strong id="calif-sec-asignatura">—</strong>
+                </div>
+                <div>
+                  <p class="etiqueta">Docente</p>
+                  <span id="calif-sec-docente">—</span>
+                </div>
+                <div>
+                  <p class="etiqueta">Período y Horario</p>
+                  <span id="calif-sec-horario">—</span>
+                </div>
+                <div>
+                  <p class="etiqueta">Estudiantes inscritos</p>
+                  <strong id="calif-sec-cantidad" class="mono">0</strong>
+                </div>
+              </div>
+            </div>
+
+            <p id="mensaje-calificaciones" class="mensaje-error" aria-live="polite" style="margin: 0 0 12px;"></p>
+
+            <div class="contenedor-tabla">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Cuenta</th>
+                    <th>Estudiante</th>
+                    <th>1er Parcial</th>
+                    <th>2do Parcial</th>
+                    <th>3er Parcial</th>
+                    <th>Nota Final</th>
+                    <th>Resultado</th>
+                    <th>Observación</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="cuerpo-tabla-calificaciones"></tbody>
+              </table>
+            </div>
+            <p id="texto-vacio-calificaciones" class="texto-vacio">
+              Selecciona una sección arriba para cargar el listado de alumnos y registrar sus notas.
+            </p>
+          </section>
+        </div>
+
+        <!-- ==================== 11. REPORTES Y ACTAS ==================== -->
+        <div id="seccion-reportes" class="seccion-modulo oculto">
+          <section class="tarjeta">
+            <div class="encabezado-tarjeta">
+              <div>
+                <h2>Reportes y actas oficiales</h2>
+                <p class="descripcion-seccion">Consulta historiales académicos, listas oficiales de sección y carga docente.</p>
+              </div>
+              <div class="acciones-barra acciones-reporte">
+                <button type="button" id="boton-imprimir-reporte" class="boton-secundario boton-chico">Imprimir / PDF</button>
+                <button type="button" id="boton-exportar-csv" class="boton-secundario boton-chico">Exportar CSV</button>
+              </div>
+            </div>
+
+            <div class="barra-tabs">
+              <button type="button" class="tab-btn activo" data-tab-reporte="historial">Historial de Estudiante</button>
+              <button type="button" class="tab-btn" data-tab-reporte="acta">Acta / Lista de Sección</button>
+              <button type="button" class="tab-btn" data-tab-reporte="carga">Carga Académica Docente</button>
+            </div>
+
+            <!-- Tab 1: Historial Estudiante -->
+            <div id="tab-reporte-historial" class="panel-reporte">
+              <div class="filtros-barra" style="margin-bottom: 16px;">
+                <select id="rep-select-estudiante" style="min-width: 300px;">
+                  <option value="">Seleccione un estudiante...</option>
+                </select>
+                <button type="button" id="rep-btn-cargar-historial">Consultar historial</button>
+              </div>
+              <div id="rep-historial-resultado" class="oculto">
+                <div class="modal-resumen" style="margin-bottom: 14px;">
+                  <div class="pastilla-resumen">
+                    <span class="resumen-etiqueta">Estudiante</span>
+                    <strong id="rep-hist-nombre">—</strong>
+                  </div>
+                  <div class="pastilla-resumen">
+                    <span class="resumen-etiqueta">Carrera</span>
+                    <strong id="rep-hist-carrera">—</strong>
+                  </div>
+                  <div class="pastilla-resumen">
+                    <span class="resumen-etiqueta">Asignaturas cursadas</span>
+                    <span class="resumen-numero" id="rep-hist-cursadas">0</span>
+                  </div>
+                  <div class="pastilla-resumen">
+                    <span class="resumen-etiqueta">UV aprobadas</span>
+                    <span class="resumen-numero" id="rep-hist-uv">0</span>
+                  </div>
+                </div>
+                <div class="contenedor-tabla">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Período</th>
+                        <th>Código</th>
+                        <th>Asignatura</th>
+                        <th>UV</th>
+                        <th>Sección</th>
+                        <th>Nota Final</th>
+                        <th>Estado</th>
+                      </tr>
+                    </thead>
+                    <tbody id="rep-hist-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tab 2: Acta de Sección -->
+            <div id="tab-reporte-acta" class="panel-reporte oculto">
+              <div class="filtros-barra" style="margin-bottom: 16px;">
+                <select id="rep-select-seccion" style="min-width: 320px;">
+                  <option value="">Seleccione una sección...</option>
+                </select>
+                <button type="button" id="rep-btn-cargar-acta">Generar acta</button>
+              </div>
+              <div id="rep-acta-resultado" class="oculto">
+                <div class="modal-resumen" style="margin-bottom: 14px;">
+                  <div class="pastilla-resumen">
+                    <span class="resumen-etiqueta">Asignatura / Sección</span>
+                    <strong id="rep-acta-asignatura">—</strong>
+                  </div>
+                  <div class="pastilla-resumen">
+                    <span class="resumen-etiqueta">Docente</span>
+                    <strong id="rep-acta-docente">—</strong>
+                  </div>
+                  <div class="pastilla-resumen">
+                    <span class="resumen-etiqueta">Matriculados</span>
+                    <span class="resumen-numero" id="rep-acta-matriculados">0</span>
+                  </div>
+                  <div class="pastilla-resumen">
+                    <span class="resumen-etiqueta">Cupos disponibles</span>
+                    <span class="resumen-numero" id="rep-acta-cupos">0</span>
+                  </div>
+                </div>
+                <div class="contenedor-tabla">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Cuenta</th>
+                        <th>Estudiante</th>
+                        <th>Correo</th>
+                        <th>Nota Final</th>
+                        <th>Estado</th>
+                      </tr>
+                    </thead>
+                    <tbody id="rep-acta-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tab 3: Carga Docente -->
+            <div id="tab-reporte-carga" class="panel-reporte oculto">
+              <div class="filtros-barra" style="margin-bottom: 16px;">
+                <select id="rep-select-docente" style="min-width: 260px;">
+                  <option value="">Seleccione un docente...</option>
+                </select>
+                <select id="rep-carga-periodo">
+                  <option value="">Todos los períodos</option>
+                </select>
+                <button type="button" id="rep-btn-cargar-carga">Consultar carga</button>
+              </div>
+              <div id="rep-carga-resultado" class="oculto">
+                <div class="modal-resumen" style="margin-bottom: 14px;">
+                  <div class="pastilla-resumen">
+                    <span class="resumen-etiqueta">Docente</span>
+                    <strong id="rep-carga-docente">—</strong>
+                  </div>
+                  <div class="pastilla-resumen">
+                    <span class="resumen-etiqueta">Nº Empleado</span>
+                    <strong id="rep-carga-empleado" class="mono">—</strong>
+                  </div>
+                  <div class="pastilla-resumen">
+                    <span class="resumen-etiqueta">Total secciones</span>
+                    <span class="resumen-numero" id="rep-carga-total">0</span>
+                  </div>
+                </div>
+                <div class="contenedor-tabla">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Período</th>
+                        <th>Código</th>
+                        <th>Asignatura</th>
+                        <th>Sección</th>
+                        <th>Días y Horario</th>
+                        <th>Estudiantes</th>
+                      </tr>
+                    </thead>
+                    <tbody id="rep-carga-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- ==================== 12. USUARIOS (SOLO ADMIN) ==================== -->
+        <div id="seccion-usuarios" class="seccion-modulo oculto">
+          <section class="tarjeta tarjeta-formulario">
+            <div class="encabezado-tarjeta">
+              <h2>Nuevo usuario del sistema</h2>
+            </div>
+            <form id="formulario-usuario" class="rejilla-formulario">
+              <div class="campo">
+                <label for="usuario-nombre-login">Usuario (login)</label>
+                <input id="usuario-nombre-login" required minlength="3" maxlength="40" placeholder="j.perez" />
+              </div>
+              <div class="campo">
+                <label for="usuario-nombre-completo">Nombre completo</label>
+                <input id="usuario-nombre-completo" required minlength="3" maxlength="120" placeholder="Juan Pérez" />
+              </div>
+              <div class="campo">
+                <label for="usuario-clave">Contraseña inicial</label>
+                <input id="usuario-clave" type="password" required minlength="6" maxlength="100" />
+              </div>
+              <div class="campo">
+                <label for="usuario-rol">Rol</label>
+                <select id="usuario-rol">
+                  <option value="DOCENTE">DOCENTE</option>
+                  <option value="ADMIN">ADMIN</option>
+                </select>
+              </div>
+              <div class="acciones-formulario">
+                <button type="submit" id="boton-guardar-usuario">Crear usuario</button>
+              </div>
+            </form>
+            <p id="mensaje-formulario-usuario" class="mensaje-error" aria-live="polite"></p>
+          </section>
+
+          <section class="tarjeta tarjeta-tabla">
+            <div class="encabezado-tarjeta">
+              <div>
+                <h2>Usuarios registrados</h2>
+                <p class="descripcion-seccion">Control de cuentas con acceso al sistema académico.</p>
+              </div>
+            </div>
+            <div class="contenedor-tabla">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Usuario</th>
+                    <th>Nombre completo</th>
+                    <th>Rol</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="cuerpo-tabla-usuarios"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
       </main>
     </div>
 
@@ -405,7 +1228,6 @@
       <div class="modal-contenedor">
         <header class="modal-header">
           <div class="modal-info-principal">
-            <span class="modal-icono">👨‍🎓</span>
             <div>
               <h2 id="titulo-modal-estudiante">Matrículas del estudiante</h2>
               <p id="subtitulo-modal-estudiante" class="modal-subtitulo"></p>
@@ -458,7 +1280,6 @@
       <div class="modal-contenedor">
         <header class="modal-header">
           <div class="modal-info-principal">
-            <span class="modal-icono">👨‍🏫</span>
             <div>
               <h2 id="titulo-modal-docente">Clases asignadas al docente</h2>
               <p id="subtitulo-modal-docente" class="modal-subtitulo"></p>
@@ -505,9 +1326,86 @@
         </footer>
       </div>
     </div>
+
+    <!-- ==================== MODAL: LISTA DE ESTUDIANTES DE SECCIÓN ==================== -->
+    <div id="modal-lista-seccion" class="modal-backdrop oculto" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-lista-seccion">
+      <div class="modal-contenedor">
+        <header class="modal-header">
+          <div class="modal-info-principal">
+            <div>
+              <h2 id="titulo-modal-lista-seccion">Estudiantes de la sección</h2>
+              <p id="subtitulo-modal-lista-seccion" class="modal-subtitulo"></p>
+            </div>
+          </div>
+          <button id="boton-cerrar-modal-lista-seccion" class="boton-cerrar-modal" aria-label="Cerrar modal" type="button">&times;</button>
+        </header>
+
+        <div class="modal-body">
+          <div class="modal-resumen">
+            <div class="pastilla-resumen">
+              <span class="resumen-numero" id="lista-sec-matriculados">0</span>
+              <span class="resumen-etiqueta">Matriculados</span>
+            </div>
+            <div class="pastilla-resumen">
+              <span class="resumen-numero" id="lista-sec-cupos">0</span>
+              <span class="resumen-etiqueta">Cupos disponibles</span>
+            </div>
+          </div>
+
+          <div class="contenedor-tabla tabla-modal">
+            <table>
+              <thead>
+                <tr>
+                  <th>Cuenta</th>
+                  <th>Estudiante</th>
+                  <th>Correo</th>
+                  <th>Nota Final</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody id="cuerpo-tabla-lista-seccion"></tbody>
+            </table>
+          </div>
+          <p id="mensaje-vacio-lista-seccion" class="texto-vacio oculto">
+            No hay estudiantes matriculados en esta sección.
+          </p>
+        </div>
+
+        <footer class="modal-footer">
+          <button type="button" class="boton-secundario" id="boton-cerrar-modal-lista-seccion-pie">Cerrar</button>
+        </footer>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: CAMBIAR CONTRASEÑA ==================== -->
+    <div id="modal-cambiar-clave" class="modal-backdrop oculto" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-clave">
+      <div class="modal-contenedor modal-chico">
+        <header class="modal-header">
+          <h2 id="titulo-modal-clave">Cambiar contraseña</h2>
+          <button id="boton-cerrar-modal-clave" class="boton-cerrar-modal" aria-label="Cerrar modal" type="button">&times;</button>
+        </header>
+
+        <form id="formulario-cambiar-clave" class="modal-body">
+          <div class="campo">
+            <label for="clave-actual">Contraseña actual</label>
+            <input id="clave-actual" type="password" required minlength="4" />
+          </div>
+          <div class="campo">
+            <label for="clave-nueva">Nueva contraseña (mínimo 6 caracteres)</label>
+            <input id="clave-nueva" type="password" required minlength="6" />
+          </div>
+          <p id="mensaje-cambiar-clave" class="mensaje-error" aria-live="polite" style="margin:0;"></p>
+          <div class="modal-footer" style="padding: 12px 0 0; border-top: 1px solid var(--linea);">
+            <button type="button" class="boton-secundario" id="boton-cancelar-clave">Cancelar</button>
+            <button type="submit">Actualizar contraseña</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
   </section>
 
-  <script src="/app.js?v=11"></script>
+  <script src="/app.js?v=20"></script>
 </body>
 
 </html>

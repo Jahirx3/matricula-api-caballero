@@ -89,6 +89,66 @@ const botonLimpiarFiltrosDocentes = document.getElementById("boton-limpiar-filtr
 const filtroCarreraEstado = document.getElementById("filtro-carrera-estado");
 const botonLimpiarFiltrosCarreras = document.getElementById("boton-limpiar-filtros-carreras");
 
+// Elementos del Módulo de Secciones
+const seccionSecciones = document.getElementById("seccion-secciones");
+const formularioSeccion = document.getElementById("formulario-seccion");
+const campoSeccionFormId = document.getElementById("seccion-form-id");
+const selectSeccionPeriodo = document.getElementById("seccion-periodo");
+const selectSeccionAsignatura = document.getElementById("seccion-asignatura");
+const selectSeccionDocente = document.getElementById("seccion-docente");
+const selectSeccionAula = document.getElementById("seccion-aula");
+const campoSeccionCodigo = document.getElementById("seccion-codigo");
+const selectSeccionDias = document.getElementById("seccion-dias");
+const campoSeccionHoraInicio = document.getElementById("seccion-hora-inicio");
+const campoSeccionHoraFin = document.getElementById("seccion-hora-fin");
+const campoSeccionCupoMaximo = document.getElementById("seccion-cupo-maximo");
+const selectSeccionEstado = document.getElementById("seccion-estado");
+const tituloFormularioSeccion = document.getElementById("titulo-formulario-seccion");
+const botonGuardarSeccion = document.getElementById("boton-guardar-seccion");
+const botonCancelarSeccion = document.getElementById("boton-cancelar-seccion");
+const mensajeFormularioSeccion = document.getElementById("mensaje-formulario-seccion");
+const campoBuscarSecciones = document.getElementById("campo-buscar-secciones");
+const filtroSeccionesPeriodo = document.getElementById("filtro-secciones-periodo");
+const filtroSeccionesAsignatura = document.getElementById("filtro-secciones-asignatura");
+const filtroSeccionesEstado = document.getElementById("filtro-secciones-estado");
+const botonLimpiarFiltrosSecciones = document.getElementById("boton-limpiar-filtros-secciones");
+const cuerpoTablaSecciones = document.getElementById("cuerpo-tabla-secciones");
+const textoSinResultadosSecciones = document.getElementById("texto-sin-resultados-secciones");
+
+let cacheSeccionesLista = [];
+let cacheSeccionesAsignaturas = [];
+let cacheSeccionesDocentes = [];
+let cacheSeccionesPeriodos = [];
+let cacheSeccionesAulas = [];
+let temporizadorBusquedaSecciones = null;
+
+// Elementos del Módulo de Matrículas
+const seccionMatriculas = document.getElementById("seccion-matriculas");
+const formularioMatricula = document.getElementById("formulario-matricula");
+const selectMatriculaEstudiante = document.getElementById("matricula-estudiante");
+const selectMatriculaPeriodo = document.getElementById("matricula-periodo");
+const selectMatriculaSeccion = document.getElementById("matricula-seccion");
+const tarjetaSeccionPreview = document.getElementById("tarjeta-seccion-preview");
+const previewAsignatura = document.getElementById("preview-asignatura");
+const previewHorario = document.getElementById("preview-horario");
+const previewAulaDocente = document.getElementById("preview-aula-docente");
+const previewCupos = document.getElementById("preview-cupos");
+const previewRequisitoContainer = document.getElementById("preview-requisito-container");
+const previewRequisito = document.getElementById("preview-requisito");
+const botonGuardarMatricula = document.getElementById("boton-guardar-matricula");
+const botonLimpiarMatricula = document.getElementById("boton-limpiar-matricula");
+const mensajeFormularioMatricula = document.getElementById("mensaje-formulario-matricula");
+const campoBuscarMatriculas = document.getElementById("campo-buscar-matriculas");
+const filtroMatriculaPeriodo = document.getElementById("filtro-matricula-periodo");
+const filtroMatriculaEstado = document.getElementById("filtro-matricula-estado");
+const botonLimpiarFiltrosMatriculas = document.getElementById("boton-limpiar-filtros-matriculas");
+const cuerpoTablaMatriculas = document.getElementById("cuerpo-tabla-matriculas");
+const textoSinResultadosMatriculas = document.getElementById("texto-sin-resultados-matriculas");
+const contadorTotalMatriculas = document.getElementById("contador-total-matriculas");
+const contadorActivasMatriculas = document.getElementById("contador-activas-matriculas");
+const contadorCanceladasMatriculas = document.getElementById("contador-canceladas-matriculas");
+const contadorAprobadasMatriculas = document.getElementById("contador-aprobadas-matriculas");
+
 // Elementos del Modal de Matrículas de Estudiante
 const modalMatriculasEstudiante = document.getElementById("modal-matriculas-estudiante");
 const tituloModalEstudiante = document.getElementById("titulo-modal-estudiante");
@@ -241,6 +301,17 @@ botonSalir.addEventListener("click", () => {
 
 // ------------------------- Dashboard -------------------------
 
+function aplicarPermisosRolUI() {
+  const esAdmin = usuarioActual?.rol === "ADMIN";
+  document.querySelectorAll(".solo-admin").forEach((el) => {
+    if (esAdmin) {
+      el.classList.remove("oculto");
+    } else {
+      el.classList.add("oculto");
+    }
+  });
+}
+
 function mostrarDashboard() {
   vistaLogin.classList.add("oculto");
   vistaDashboard.classList.remove("oculto");
@@ -251,8 +322,9 @@ function mostrarDashboard() {
   if (subtituloSeccion) {
     subtituloSeccion.textContent = `Bienvenido, ${usuarioActual.nombre_completo}`;
   }
-  chipUsuario.textContent = `Rol: ${usuarioActual.rol} · (${usuarioActual.usuario})`;
+  chipUsuario.textContent = `${usuarioActual.rol} · ${usuarioActual.usuario}`;
 
+  aplicarPermisosRolUI();
   configurarNavegacionSidebar();
   construirTarjetasVacias();
   cargarDashboard();
@@ -265,10 +337,10 @@ function construirTarjetasVacias() {
   filaTarjetas.innerHTML = "";
   TARJETAS_KPI.forEach(({ clave, etiqueta }) => {
     const tarjeta = document.createElement("article");
-    tarjeta.className = "tarjeta-kpi";
+    tarjeta.className = "tarjeta-indicador";
     tarjeta.innerHTML = `
-      <div class="valor" data-kpi="${clave}">—</div>
-      <div class="etiqueta-kpi">${etiqueta}</div>
+      <p class="indicador-etiqueta">${etiqueta}</p>
+      <p class="indicador-valor" data-kpi="${clave}">—</p>
     `;
     filaTarjetas.appendChild(tarjeta);
   });
@@ -276,9 +348,12 @@ function construirTarjetasVacias() {
 
 async function cargarDashboard() {
   try {
-    const respuesta = await apiFetch(`${URL_BASE_API}/reportes/dashboard`);
-    if (!respuesta.ok) throw new Error("dashboard no disponible");
-    const resumen = await respuesta.json();
+    const [respDash, respCarreras] = await Promise.all([
+      apiFetch(`${URL_BASE_API}/reportes/dashboard`),
+      apiFetch(`${URL_BASE_API}/reportes/resumen-carreras`),
+    ]);
+    if (!respDash.ok) throw new Error("dashboard no disponible");
+    const resumen = await respDash.json();
 
     TARJETAS_KPI.forEach(({ clave }) => {
       const nodo = filaTarjetas.querySelector(`[data-kpi="${clave}"]`);
@@ -288,6 +363,23 @@ async function cargarDashboard() {
     textoPeriodo.textContent = resumen.periodo_activo
       ? `Período académico activo: ${resumen.periodo_activo}`
       : "No hay un período académico activo.";
+
+    const tbodyResumen = document.getElementById("cuerpo-resumen-carreras");
+    if (tbodyResumen && respCarreras.ok) {
+      const lista = await respCarreras.json();
+      tbodyResumen.innerHTML = "";
+      lista.forEach((c) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong class="mono">${c.codigo}</strong> — ${c.nombre}</td>
+          <td class="mono">${c.estudiantes_activos}</td>
+          <td class="mono">${c.asignaturas_activas}</td>
+          <td class="mono">${c.matriculas_activas}</td>
+          <td class="mono">${c.aprobadas}</td>
+        `;
+        tbodyResumen.appendChild(tr);
+      });
+    }
   } catch (error) {
     textoPeriodo.textContent = "No se pudieron cargar los indicadores.";
   }
@@ -529,6 +621,8 @@ botonActualizar.addEventListener("click", () => {
   cargarEstudiantes();
   cargarDocentes();
   cargarCarrerasTabla();
+  cargarSeccionesTabla();
+  cargarMatriculas();
 });
 
 campoBuscar.addEventListener("input", () => {
@@ -790,46 +884,52 @@ function configurarNavegacionSidebar() {
  * Muestra el módulo correspondiente y oculta los demás
  */
 function cambiarSeccionActiva(seccionId, nombreModulo) {
-  const seccionDashboard = document.getElementById("seccion-dashboard");
-  const seccionEstudiantes = document.getElementById("seccion-estudiantes");
-  const seccionGenerica = document.getElementById("seccion-generica");
-  const mensajePendiente = document.getElementById("mensaje-modulo-pendiente");
-  const subtituloPendiente = document.getElementById("subtitulo-modulo-pendiente");
-  const badgeApiRuta = document.getElementById("badge-api-ruta");
-  const seccionDocentes = document.getElementById("seccion-docentes");
-  const seccionCarreras = document.getElementById("seccion-carreras");
-  // Ocultamos todas primero
-  seccionDashboard?.classList.add("oculto");
-  seccionEstudiantes?.classList.add("oculto");
-  seccionGenerica?.classList.add("oculto");
-  seccionDocentes?.classList.add("oculto");
-  seccionCarreras?.classList.add("oculto");
+  const modulos = [
+    "dashboard",
+    "estudiantes",
+    "docentes",
+    "carreras",
+    "asignaturas",
+    "aulas",
+    "periodos",
+    "secciones",
+    "matriculas",
+    "calificaciones",
+    "reportes",
+    "usuarios",
+  ];
 
-  // Mostramos según la selección
+  modulos.forEach((id) => {
+    document.getElementById(`seccion-${id}`)?.classList.add("oculto");
+  });
+
+  const destino = document.getElementById(`seccion-${seccionId}`);
+  destino?.classList.remove("oculto");
+
   if (seccionId === "dashboard") {
-    seccionDashboard?.classList.remove("oculto");
     cargarDashboard();
   } else if (seccionId === "estudiantes") {
-    seccionEstudiantes?.classList.remove("oculto");
-    cargarEstudiantes(campoBuscar.value.trim());
+    cargarEstudiantes(campoBuscar?.value.trim() || "");
   } else if (seccionId === "docentes") {
-    seccionDocentes?.classList.remove("oculto");
     cargarDocentes(campoBuscarDocentes ? campoBuscarDocentes.value.trim() : "");
   } else if (seccionId === "carreras") {
-    seccionCarreras?.classList.remove("oculto");
     cargarCarrerasTabla(campoBuscarCarreras ? campoBuscarCarreras.value.trim() : "");
-  } else {
-    // Para los routers que aún estamos implementando
-    if (mensajePendiente) {
-      mensajePendiente.textContent = `Módulo de ${nombreModulo}`;
-    }
-    if (subtituloPendiente) {
-      subtituloPendiente.textContent = `Gestiona la información académica mediante el router ${seccionId}.py.`;
-    }
-    if (badgeApiRuta) {
-      badgeApiRuta.textContent = `API Endpoint: /api/v1/${seccionId}`;
-    }
-    seccionGenerica?.classList.remove("oculto");
+  } else if (seccionId === "asignaturas") {
+    cargarModuloAsignaturas();
+  } else if (seccionId === "aulas") {
+    cargarAulasTabla();
+  } else if (seccionId === "periodos") {
+    cargarPeriodosTabla();
+  } else if (seccionId === "secciones") {
+    cargarModuloSecciones();
+  } else if (seccionId === "matriculas") {
+    cargarModuloMatriculas();
+  } else if (seccionId === "calificaciones") {
+    cargarModuloCalificaciones();
+  } else if (seccionId === "reportes") {
+    cargarModuloReportes();
+  } else if (seccionId === "usuarios") {
+    cargarUsuariosTabla();
   }
 }
 
@@ -1224,6 +1324,902 @@ window.addEventListener("keydown", (evento) => {
   });
 });
 
+// ==================== MÓDULO DE MATRÍCULAS ====================
+
+let cacheEstudiantesMatricula = [];
+let cacheSeccionesMatricula = [];
+let cacheAsignaturasMatricula = [];
+let cachePeriodosMatricula = [];
+let temporizadorBusquedaMatriculas = null;
+
+async function cargarModuloMatriculas() {
+  await Promise.all([
+    cargarPeriodosMatricula(),
+    cargarEstudiantesMatricula(),
+    cargarAsignaturasMatricula(),
+    cargarSeccionesMatricula(),
+  ]);
+  actualizarSeccionesParaEstudiante();
+  cargarMatriculas();
+}
+
+async function cargarPeriodosMatricula() {
+  try {
+    const respuesta = await apiFetch(`${URL_BASE_API}/periodos`);
+    if (!respuesta.ok) return;
+    cachePeriodosMatricula = await respuesta.json();
+
+    if (selectMatriculaPeriodo) {
+      selectMatriculaPeriodo.innerHTML = "";
+      cachePeriodosMatricula.forEach((p) => {
+        const opcion = document.createElement("option");
+        opcion.value = p.id;
+        opcion.textContent = `Período ${p.nombre}${p.activo ? " (Activo)" : ""}`;
+        if (p.activo) opcion.selected = true;
+        selectMatriculaPeriodo.appendChild(opcion);
+      });
+    }
+
+    if (filtroMatriculaPeriodo) {
+      filtroMatriculaPeriodo.innerHTML = '<option value="">Todos los períodos</option>';
+      cachePeriodosMatricula.forEach((p) => {
+        const opcion = document.createElement("option");
+        opcion.value = p.id;
+        opcion.textContent = `Período ${p.nombre}${p.activo ? " (Activo)" : ""}`;
+        filtroMatriculaPeriodo.appendChild(opcion);
+      });
+    }
+  } catch (error) {
+    console.error("Error al cargar períodos:", error);
+  }
+}
+
+async function cargarEstudiantesMatricula() {
+  try {
+    const respuesta = await apiFetch(`${URL_BASE_API}/estudiantes?estado=ACTIVO&limite=100`);
+    if (!respuesta.ok) return;
+    cacheEstudiantesMatricula = await respuesta.json();
+
+    if (selectMatriculaEstudiante) {
+      selectMatriculaEstudiante.innerHTML = '<option value="">Seleccione un estudiante activo...</option>';
+      cacheEstudiantesMatricula.forEach((e) => {
+        const opcion = document.createElement("option");
+        opcion.value = e.id;
+        opcion.dataset.carrera = e.carrera_id;
+        opcion.dataset.carreraNombre = e.carrera_nombre || e.carrera_codigo;
+        opcion.textContent = `${e.cuenta} — ${e.nombres} ${e.apellidos} (${e.carrera_codigo})`;
+        selectMatriculaEstudiante.appendChild(opcion);
+      });
+    }
+  } catch (error) {
+    console.error("Error al cargar estudiantes para matrícula:", error);
+  }
+}
+
+async function cargarAsignaturasMatricula() {
+  try {
+    const respuesta = await apiFetch(`${URL_BASE_API}/asignaturas`);
+    if (respuesta.ok) {
+      cacheAsignaturasMatricula = await respuesta.json();
+    }
+  } catch (error) {
+    console.error("Error al cargar asignaturas:", error);
+  }
+}
+
+async function cargarSeccionesMatricula() {
+  try {
+    const respuesta = await apiFetch(`${URL_BASE_API}/secciones`);
+    if (respuesta.ok) {
+      cacheSeccionesMatricula = await respuesta.json();
+    }
+  } catch (error) {
+    console.error("Error al cargar secciones para matrícula:", error);
+  }
+}
+
+function actualizarSeccionesParaEstudiante() {
+  if (!selectMatriculaSeccion) return;
+  const estudianteId = selectMatriculaEstudiante?.value;
+  const periodoId = Number(selectMatriculaPeriodo?.value) || null;
+
+  if (!estudianteId) {
+    selectMatriculaSeccion.innerHTML = '<option value="">Primero seleccione un estudiante...</option>';
+    selectMatriculaSeccion.disabled = true;
+    ocultarPreviewSeccion();
+    return;
+  }
+
+  const estudianteOpcion = selectMatriculaEstudiante.selectedOptions[0];
+  const carreraId = estudianteOpcion ? Number(estudianteOpcion.dataset.carrera) : null;
+
+  // Filtrar asignaturas pertenecientes a la carrera del estudiante
+  const asignaturasCarreraIds = new Set(
+    cacheAsignaturasMatricula
+      .filter((a) => !carreraId || a.carrera_id === carreraId)
+      .map((a) => a.id)
+  );
+
+  // Filtrar secciones abiertas para el periodo seleccionado y la carrera del estudiante
+  const seccionesDisponibles = cacheSeccionesMatricula.filter((s) => {
+    const periodoCoincide = !periodoId || s.periodo_id === periodoId;
+    const abierta = s.estado === "ABIERTA";
+    const esDeCarrera = asignaturasCarreraIds.size === 0 || asignaturasCarreraIds.has(s.asignatura_id);
+    return periodoCoincide && abierta && esDeCarrera;
+  });
+
+  selectMatriculaSeccion.disabled = false;
+  if (seccionesDisponibles.length === 0) {
+    selectMatriculaSeccion.innerHTML = '<option value="">No hay secciones abiertas para este estudiante en este período</option>';
+    ocultarPreviewSeccion();
+    return;
+  }
+
+  selectMatriculaSeccion.innerHTML = '<option value="">Seleccione una sección...</option>';
+  seccionesDisponibles.forEach((s) => {
+    const opcion = document.createElement("option");
+    opcion.value = s.id;
+    const cuposTexto = s.cupos_disponibles <= 0 ? "SIN CUPOS" : `${s.cupos_disponibles} cupos disp.`;
+    const requisitoTexto = s.requisito_codigo ? ` | Req: ${s.requisito_codigo}` : "";
+    opcion.textContent = `[${s.codigo}] ${s.asignatura_codigo} - ${s.asignatura_nombre} | ${s.dias} ${s.hora_inicio}-${s.hora_fin} (${cuposTexto})${requisitoTexto}`;
+    selectMatriculaSeccion.appendChild(opcion);
+  });
+
+  ocultarPreviewSeccion();
+}
+
+function actualizarPreviewSeccion() {
+  const seccionId = Number(selectMatriculaSeccion?.value);
+  if (!seccionId) {
+    ocultarPreviewSeccion();
+    return;
+  }
+
+  const seccion = cacheSeccionesMatricula.find((s) => s.id === seccionId);
+  if (!seccion) {
+    ocultarPreviewSeccion();
+    return;
+  }
+
+  tarjetaSeccionPreview?.classList.remove("oculto");
+  if (previewAsignatura) {
+    previewAsignatura.textContent = `${seccion.asignatura_codigo} — ${seccion.asignatura_nombre}`;
+  }
+  if (previewHorario) {
+    previewHorario.textContent = `${seccion.dias} de ${seccion.hora_inicio} a ${seccion.hora_fin}`;
+  }
+  if (previewAulaDocente) {
+    previewAulaDocente.textContent = `Aula: ${seccion.aula_codigo || "Sin asignar"} | Docente: ${seccion.docente_nombre}`;
+  }
+  if (previewCupos) {
+    if (seccion.cupos_disponibles > 0) {
+      previewCupos.className = "pastilla-estado pastilla-activo";
+      previewCupos.textContent = `${seccion.cupos_disponibles} de ${seccion.cupo_maximo} cupos disponibles`;
+      if (botonGuardarMatricula) botonGuardarMatricula.disabled = false;
+    } else {
+      previewCupos.className = "pastilla-estado pastilla-neutral";
+      previewCupos.style.color = "var(--estado-critico)";
+      previewCupos.style.backgroundColor = "var(--estado-critico-fondo)";
+      previewCupos.textContent = `Sección LLENA (0 de ${seccion.cupo_maximo} cupos)`;
+      if (botonGuardarMatricula) botonGuardarMatricula.disabled = true;
+    }
+  }
+
+  // Mostrar requisito previo si existe
+  if (previewRequisitoContainer && previewRequisito) {
+    if (seccion.requisito_codigo) {
+      previewRequisito.textContent = `Debe tener aprobada: ${seccion.requisito_codigo} — ${seccion.requisito_nombre || ""}`;
+      previewRequisitoContainer.classList.remove("oculto");
+    } else {
+      previewRequisitoContainer.classList.add("oculto");
+    }
+  }
+}
+
+function ocultarPreviewSeccion() {
+  tarjetaSeccionPreview?.classList.add("oculto");
+  if (botonGuardarMatricula) botonGuardarMatricula.disabled = false;
+}
+
+async function cargarMatriculas() {
+  if (!cuerpoTablaMatriculas) return;
+  const buscar = campoBuscarMatriculas?.value.trim() || "";
+  const periodoId = filtroMatriculaPeriodo?.value || "";
+  const estado = filtroMatriculaEstado?.value || "";
+
+  const params = new URLSearchParams();
+  if (buscar) params.append("buscar", buscar);
+  if (periodoId) params.append("periodo_id", periodoId);
+  if (estado) params.append("estado", estado);
+
+  cuerpoTablaMatriculas.innerHTML = `
+    <tr>
+      <td colspan="9" style="text-align: center; padding: 24px;">
+        Cargando matrículas...
+      </td>
+    </tr>
+  `;
+  textoSinResultadosMatriculas?.classList.add("oculto");
+
+  try {
+    const respuesta = await apiFetch(`${URL_BASE_API}/matriculas?${params.toString()}`);
+    if (!respuesta.ok) {
+      cuerpoTablaMatriculas.innerHTML = `
+        <tr>
+          <td colspan="9" style="text-align: center; color: var(--estado-critico); padding: 20px;">
+            Error al consultar las matrículas.
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
+    const matriculas = await respuesta.json();
+    renderizarTablaMatriculas(matriculas);
+  } catch (error) {
+    cuerpoTablaMatriculas.innerHTML = `
+      <tr>
+        <td colspan="9" style="text-align: center; color: var(--estado-critico); padding: 20px;">
+          No se pudo conectar con el servidor.
+        </td>
+      </tr>
+    `;
+  }
+}
+
+function renderizarTablaMatriculas(matriculas) {
+  cuerpoTablaMatriculas.innerHTML = "";
+
+  // Actualizar conteos
+  const total = matriculas.length;
+  const activas = matriculas.filter((m) => m.estado === "MATRICULADA").length;
+  const canceladas = matriculas.filter((m) => m.estado === "CANCELADA").length;
+  const aprobadas = matriculas.filter((m) => m.estado === "APROBADA").length;
+
+  if (contadorTotalMatriculas) contadorTotalMatriculas.textContent = `Total: ${total}`;
+  if (contadorActivasMatriculas) contadorActivasMatriculas.textContent = `Activas: ${activas}`;
+  if (contadorCanceladasMatriculas) contadorCanceladasMatriculas.textContent = `Canceladas: ${canceladas}`;
+  if (contadorAprobadasMatriculas) contadorAprobadasMatriculas.textContent = `Aprobadas: ${aprobadas}`;
+
+  if (!matriculas || matriculas.length === 0) {
+    textoSinResultadosMatriculas?.classList.remove("oculto");
+    return;
+  }
+  textoSinResultadosMatriculas?.classList.add("oculto");
+
+  const esAdmin = usuarioActual?.rol === "ADMIN";
+
+  matriculas.forEach((m) => {
+    const fila = document.createElement("tr");
+    const fecha = m.fecha_matricula ? m.fecha_matricula.substring(0, 10) : "—";
+    const horario = m.horario ? `${m.dias || ""} ${m.horario}` : "—";
+    const aula = m.aula_codigo ? `Aula ${m.aula_codigo}` : "Sin aula";
+
+    let accionesHtml = '<div class="acciones-fila">';
+    if (m.estado === "MATRICULADA") {
+      accionesHtml += `
+        <button type="button" class="boton-icono peligro" data-accion="cancelar-matricula" data-id="${m.id}" title="Cancelar matrícula y liberar cupo">
+          🚫 Cancelar
+        </button>
+      `;
+    }
+    if (esAdmin) {
+      accionesHtml += `
+        <button type="button" class="boton-icono peligro" data-accion="eliminar-matricula" data-id="${m.id}" title="Eliminar registro">
+          🗑️
+        </button>
+      `;
+    }
+    accionesHtml += "</div>";
+
+    fila.innerHTML = `
+      <td>
+        <strong>${m.estudiante_nombre}</strong>
+        <small class="etiqueta" style="display:block; margin:2px 0 0 0;">${m.estudiante_cuenta}</small>
+      </td>
+      <td>
+        <strong>${m.asignatura_codigo}</strong> - ${m.asignatura_nombre}
+        <small style="display:block; color:var(--tinta-tenue);">${m.unidades_valorativas ? `${m.unidades_valorativas} UV` : ""}</small>
+      </td>
+      <td><span class="chip-usuario" style="font-size:12px; padding:2px 8px;">Secc. ${m.seccion_codigo}</span></td>
+      <td>${m.periodo_nombre}</td>
+      <td>
+        ${horario}
+        <small style="display:block; color:var(--tinta-tenue);">${aula}</small>
+      </td>
+      <td>${m.docente_nombre || "—"}</td>
+      <td><small>${fecha}</small></td>
+      <td>${pastillaEstadoMatricula(m.estado)}</td>
+      <td>${accionesHtml}</td>
+    `;
+
+    // Eventos de acciones
+    const botonCancelar = fila.querySelector('[data-accion="cancelar-matricula"]');
+    if (botonCancelar) {
+      botonCancelar.addEventListener("click", () => cancelarMatriculaDesdeTabla(m.id, m.estudiante_nombre, m.asignatura_codigo));
+    }
+
+    const botonEliminar = fila.querySelector('[data-accion="eliminar-matricula"]');
+    if (botonEliminar) {
+      botonEliminar.addEventListener("click", () => eliminarMatriculaDesdeTabla(m.id, m.estudiante_nombre, m.asignatura_codigo));
+    }
+
+    cuerpoTablaMatriculas.appendChild(fila);
+  });
+}
+
+async function cancelarMatriculaDesdeTabla(matriculaId, nombreEstudiante, asignaturaCodigo) {
+  const confirmacion = confirm(
+    `¿Desea cancelar la matrícula de ${nombreEstudiante} en ${asignaturaCodigo}?\nEl cupo quedará disponible nuevamente.`
+  );
+  if (!confirmacion) return;
+
+  try {
+    const respuesta = await apiFetch(`${URL_BASE_API}/matriculas/${matriculaId}/cancelar`, {
+      method: "PATCH",
+    });
+
+    if (!respuesta.ok) {
+      const error = await respuesta.json().catch(() => null);
+      alert(extraerMensajeError(error, "No se pudo cancelar la matrícula."));
+      return;
+    }
+
+    // Refrescar datos
+    await cargarSeccionesMatricula();
+    actualizarSeccionesParaEstudiante();
+    cargarMatriculas();
+    cargarDashboard();
+  } catch (error) {
+    alert("Error de conexión al intentar cancelar la matrícula.");
+  }
+}
+
+async function eliminarMatriculaDesdeTabla(matriculaId, nombreEstudiante, asignaturaCodigo) {
+  const confirmacion = confirm(
+    `⚠️ ATENCIÓN (Rol ADMIN):\n¿Está seguro de eliminar definitivamente la matrícula #${matriculaId} (${nombreEstudiante} - ${asignaturaCodigo})?\nEsta acción es irreversible.`
+  );
+  if (!confirmacion) return;
+
+  try {
+    const respuesta = await apiFetch(`${URL_BASE_API}/matriculas/${matriculaId}`, {
+      method: "DELETE",
+    });
+
+    if (!respuesta.ok) {
+      const error = await respuesta.json().catch(() => null);
+      alert(extraerMensajeError(error, "No se pudo eliminar la matrícula."));
+      return;
+    }
+
+    // Refrescar
+    await cargarSeccionesMatricula();
+    actualizarSeccionesParaEstudiante();
+    cargarMatriculas();
+    cargarDashboard();
+  } catch (error) {
+    alert("Error de conexión al intentar eliminar la matrícula.");
+  }
+}
+
+// Event Listeners del módulo de matrículas
+formularioMatricula?.addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  mensajeFormularioMatricula.textContent = "";
+  mensajeFormularioMatricula.className = "mensaje-error";
+
+  const estudianteId = Number(selectMatriculaEstudiante?.value);
+  const seccionId = Number(selectMatriculaSeccion?.value);
+
+  if (!estudianteId || !seccionId) {
+    mensajeFormularioMatricula.textContent = "Por favor seleccione un estudiante y una sección válida.";
+    return;
+  }
+
+  botonGuardarMatricula.disabled = true;
+  botonGuardarMatricula.textContent = "Matriculando...";
+
+  try {
+    const respuesta = await apiFetch(`${URL_BASE_API}/matriculas`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ estudiante_id: estudianteId, seccion_id: seccionId }),
+    });
+
+    if (!respuesta.ok) {
+      const detalle = await respuesta.json().catch(() => null);
+      mensajeFormularioMatricula.textContent = extraerMensajeError(
+        detalle,
+        "No se pudo completar la matrícula. Verifique los requisitos y cupos."
+      );
+      return;
+    }
+
+    mensajeFormularioMatricula.textContent = "¡Estudiante matriculado exitosamente!";
+    mensajeFormularioMatricula.className = "mensaje-exito";
+
+    // Refrescar datos y listas
+    await cargarSeccionesMatricula();
+    actualizarSeccionesParaEstudiante();
+    cargarMatriculas();
+    cargarDashboard();
+  } catch (error) {
+    mensajeFormularioMatricula.textContent = "Error de red al intentar matricular.";
+  } finally {
+    botonGuardarMatricula.disabled = false;
+    botonGuardarMatricula.textContent = "Matricular estudiante";
+  }
+});
+
+botonLimpiarMatricula?.addEventListener("click", () => {
+  if (formularioMatricula) formularioMatricula.reset();
+  ocultarPreviewSeccion();
+  if (mensajeFormularioMatricula) {
+    mensajeFormularioMatricula.textContent = "";
+    mensajeFormularioMatricula.className = "mensaje-error";
+  }
+  actualizarSeccionesParaEstudiante();
+});
+
+selectMatriculaEstudiante?.addEventListener("change", () => {
+  actualizarSeccionesParaEstudiante();
+});
+
+selectMatriculaPeriodo?.addEventListener("change", () => {
+  actualizarSeccionesParaEstudiante();
+});
+
+selectMatriculaSeccion?.addEventListener("change", () => {
+  actualizarPreviewSeccion();
+});
+
+campoBuscarMatriculas?.addEventListener("input", () => {
+  clearTimeout(temporizadorBusquedaMatriculas);
+  temporizadorBusquedaMatriculas = setTimeout(() => {
+    cargarMatriculas();
+  }, 300);
+});
+
+filtroMatriculaPeriodo?.addEventListener("change", () => {
+  cargarMatriculas();
+});
+
+filtroMatriculaEstado?.addEventListener("change", () => {
+  cargarMatriculas();
+});
+
+botonLimpiarFiltrosMatriculas?.addEventListener("click", () => {
+  if (campoBuscarMatriculas) campoBuscarMatriculas.value = "";
+  if (filtroMatriculaPeriodo) filtroMatriculaPeriodo.value = "";
+  if (filtroMatriculaEstado) filtroMatriculaEstado.value = "";
+  cargarMatriculas();
+});
+
+// ==================== MÓDULO DE SECCIONES ====================
+
+async function cargarModuloSecciones() {
+  await Promise.all([
+    cargarPeriodosSeccionForm(),
+    cargarAsignaturasSeccionForm(),
+    cargarDocentesSeccionForm(),
+    cargarAulasSeccionForm(),
+  ]);
+  await cargarSeccionesTabla();
+}
+
+async function cargarPeriodosSeccionForm() {
+  if (!selectSeccionPeriodo && !filtroSeccionesPeriodo) return;
+  try {
+    const respuesta = await apiFetch(`${URL_BASE_API}/periodos`);
+    if (!respuesta.ok) return;
+    cacheSeccionesPeriodos = await respuesta.json();
+
+    if (selectSeccionPeriodo) {
+      const valorPrevio = selectSeccionPeriodo.value;
+      selectSeccionPeriodo.innerHTML = '<option value="">Seleccione un período...</option>';
+      cacheSeccionesPeriodos.forEach((p) => {
+        const opcion = document.createElement("option");
+        opcion.value = p.id;
+        opcion.textContent = `${p.anio}-${p.numero} (${p.estado})`;
+        if (!valorPrevio && (p.estado === "EN_CURSO" || p.activo)) {
+          opcion.selected = true;
+        }
+        selectSeccionPeriodo.appendChild(opcion);
+      });
+      if (valorPrevio) selectSeccionPeriodo.value = valorPrevio;
+    }
+
+    if (filtroSeccionesPeriodo) {
+      const valorPrevio = filtroSeccionesPeriodo.value;
+      filtroSeccionesPeriodo.innerHTML = '<option value="">Todos los períodos</option>';
+      cacheSeccionesPeriodos.forEach((p) => {
+        const opcion = document.createElement("option");
+        opcion.value = p.id;
+        opcion.textContent = `${p.anio}-${p.numero}`;
+        filtroSeccionesPeriodo.appendChild(opcion);
+      });
+      if (valorPrevio) filtroSeccionesPeriodo.value = valorPrevio;
+    }
+  } catch (error) {
+    console.error("Error al cargar períodos para secciones:", error);
+  }
+}
+
+async function cargarAsignaturasSeccionForm() {
+  if (!selectSeccionAsignatura && !filtroSeccionesAsignatura) return;
+  try {
+    const respuesta = await apiFetch(`${URL_BASE_API}/asignaturas`);
+    if (!respuesta.ok) return;
+    cacheSeccionesAsignaturas = await respuesta.json();
+
+    if (selectSeccionAsignatura) {
+      const valorPrevio = selectSeccionAsignatura.value;
+      selectSeccionAsignatura.innerHTML = '<option value="">Seleccione una asignatura...</option>';
+      cacheSeccionesAsignaturas
+        .filter((a) => a.activo)
+        .forEach((a) => {
+          const opcion = document.createElement("option");
+          opcion.value = a.id;
+          const req = a.requisito_id ? ` (Req: Asig #${a.requisito_id})` : "";
+          opcion.textContent = `${a.codigo} — ${a.nombre} (${a.unidades_valorativas} UV)${req}`;
+          selectSeccionAsignatura.appendChild(opcion);
+        });
+      if (valorPrevio) selectSeccionAsignatura.value = valorPrevio;
+    }
+
+    if (filtroSeccionesAsignatura) {
+      const valorPrevio = filtroSeccionesAsignatura.value;
+      filtroSeccionesAsignatura.innerHTML = '<option value="">Todas las asignaturas</option>';
+      cacheSeccionesAsignaturas.forEach((a) => {
+        const opcion = document.createElement("option");
+        opcion.value = a.id;
+        opcion.textContent = `${a.codigo} — ${a.nombre}`;
+        filtroSeccionesAsignatura.appendChild(opcion);
+      });
+      if (valorPrevio) filtroSeccionesAsignatura.value = valorPrevio;
+    }
+  } catch (error) {
+    console.error("Error al cargar asignaturas para secciones:", error);
+  }
+}
+
+async function cargarDocentesSeccionForm() {
+  if (!selectSeccionDocente) return;
+  try {
+    const respuesta = await apiFetch(`${URL_BASE_API}/docentes`);
+    if (!respuesta.ok) return;
+    cacheSeccionesDocentes = await respuesta.json();
+
+    const valorPrevio = selectSeccionDocente.value;
+    selectSeccionDocente.innerHTML = '<option value="">Seleccione un docente...</option>';
+    cacheSeccionesDocentes
+      .filter((d) => d.estado === "ACTIVO")
+      .forEach((d) => {
+        const opcion = document.createElement("option");
+        opcion.value = d.id;
+        opcion.textContent = `${d.nombres} ${d.apellidos} (${d.especialidad || "Docente"})`;
+        selectSeccionDocente.appendChild(opcion);
+      });
+    if (valorPrevio) selectSeccionDocente.value = valorPrevio;
+  } catch (error) {
+    console.error("Error al cargar docentes para secciones:", error);
+  }
+}
+
+async function cargarAulasSeccionForm() {
+  if (!selectSeccionAula) return;
+  try {
+    const respuesta = await apiFetch(`${URL_BASE_API}/aulas?solo_activas=true`);
+    if (!respuesta.ok) return;
+    cacheSeccionesAulas = await respuesta.json();
+
+    const valorPrevio = selectSeccionAula.value;
+    selectSeccionAula.innerHTML = '<option value="">Sin aula asignada (opcional)</option>';
+    cacheSeccionesAulas.forEach((au) => {
+      const opcion = document.createElement("option");
+      opcion.value = au.id;
+      opcion.textContent = `${au.codigo} — Edificio ${au.edificio} (Capacidad: ${au.capacidad})`;
+      selectSeccionAula.appendChild(opcion);
+    });
+    if (valorPrevio) selectSeccionAula.value = valorPrevio;
+  } catch (error) {
+    console.error("Error al cargar aulas para secciones:", error);
+  }
+}
+
+async function cargarSeccionesTabla() {
+  if (!cuerpoTablaSecciones) return;
+  const buscar = campoBuscarSecciones?.value.trim() || "";
+  const periodoId = filtroSeccionesPeriodo?.value || "";
+  const asignaturaId = filtroSeccionesAsignatura?.value || "";
+  const estado = filtroSeccionesEstado?.value || "";
+
+  const params = new URLSearchParams();
+  if (buscar) params.append("buscar", buscar);
+  if (periodoId) params.append("periodo_id", periodoId);
+  if (asignaturaId) params.append("asignatura_id", asignaturaId);
+  if (estado) params.append("estado", estado);
+
+  cuerpoTablaSecciones.innerHTML = `
+    <tr>
+      <td colspan="9" style="text-align: center; padding: 24px; color: var(--tinta-secundaria);">
+        Cargando secciones académicas...
+      </td>
+    </tr>
+  `;
+
+  try {
+    const url = `${URL_BASE_API}/secciones${params.toString() ? `?${params.toString()}` : ""}`;
+    const respuesta = await apiFetch(url);
+    if (!respuesta.ok) {
+      cuerpoTablaSecciones.innerHTML = `
+        <tr>
+          <td colspan="9" style="text-align: center; color: var(--estado-critico); padding: 20px;">
+            No se pudieron obtener las secciones.
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
+    cacheSeccionesLista = await respuesta.json();
+    renderizarTablaSecciones(cacheSeccionesLista);
+  } catch (error) {
+    console.error("Error al consultar secciones:", error);
+    cuerpoTablaSecciones.innerHTML = `
+      <tr>
+        <td colspan="9" style="text-align: center; color: var(--estado-critico); padding: 20px;">
+          Error al conectar con la API de secciones.
+        </td>
+      </tr>
+    `;
+  }
+}
+
+function renderizarTablaSecciones(secciones) {
+  if (!cuerpoTablaSecciones) return;
+  cuerpoTablaSecciones.innerHTML = "";
+
+  if (secciones.length === 0) {
+    textoSinResultadosSecciones?.classList.remove("oculto");
+    return;
+  }
+  textoSinResultadosSecciones?.classList.add("oculto");
+
+  const esAdmin = usuarioActual?.rol === "ADMIN";
+
+  secciones.forEach((sec) => {
+    const fila = document.createElement("tr");
+
+    // Pastilla de cupos
+    let cuposHtml = "";
+    if (sec.cupos_disponibles <= 0) {
+      cuposHtml = `<span class="pastilla-estado pastilla-neutral" style="color: var(--estado-critico); background: var(--estado-critico-fondo); font-weight: 600;">Lleno (${sec.matriculados}/${sec.cupo_maximo})</span>`;
+    } else {
+      cuposHtml = `<span class="pastilla-estado pastilla-activo">${sec.cupos_disponibles} disp. (${sec.matriculados}/${sec.cupo_maximo})</span>`;
+    }
+
+    // Pastilla de estado
+    let estadoHtml = "";
+    if (sec.estado === "ABIERTA") {
+      estadoHtml = `<span class="pastilla-estado pastilla-activo">Abierta</span>`;
+    } else if (sec.estado === "CERRADA") {
+      estadoHtml = `<span class="pastilla-estado pastilla-neutral" style="color: var(--estado-alerta, #856404); background: var(--estado-alerta-fondo, #fff3cd);">Cerrada</span>`;
+    } else {
+      estadoHtml = `<span class="pastilla-estado pastilla-neutral">Finalizada</span>`;
+    }
+
+    // Requisito badge si tiene
+    const reqBadge = sec.requisito_codigo
+      ? `<br><small class="pastilla-estado pastilla-neutral" style="font-size: 11px; margin-top: 3px;" title="Requisito: ${sec.requisito_nombre || sec.requisito_codigo}">Req: ${sec.requisito_codigo}</small>`
+      : "";
+
+    fila.innerHTML = `
+      <td><strong>${sec.periodo_nombre}</strong></td>
+      <td><span class="pastilla-estado pastilla-neutral" style="font-weight: 700;">${sec.codigo}</span></td>
+      <td>
+        <strong>${sec.asignatura_codigo}</strong> — ${sec.asignatura_nombre}
+        ${reqBadge}
+      </td>
+      <td>${sec.docente_nombre}</td>
+      <td>
+        <span style="font-weight: 600;">${sec.dias}</span>
+        <br><small style="color: var(--tinta-secundaria); font-weight: 500;">${sec.hora_inicio} - ${sec.hora_fin}</small>
+      </td>
+      <td>${sec.aula_codigo ? `Aula ${sec.aula_codigo}` : '<span style="color: var(--tinta-tenue);">Sin asignar</span>'}</td>
+      <td>${cuposHtml}</td>
+      <td>${estadoHtml}</td>
+      <td class="acciones-fila">
+        <button type="button" class="boton-secundario boton-chico boton-lista-seccion" title="Ver alumnos matriculados">Alumnos</button>
+        ${
+          esAdmin
+            ? `<button type="button" class="boton-secundario boton-chico boton-editar-seccion" title="Editar sección">Editar</button>
+               <button type="button" class="boton-peligro boton-chico boton-eliminar-seccion" title="Eliminar sección">Eliminar</button>`
+            : ""
+        }
+      </td>
+    `;
+
+    fila.querySelector(".boton-lista-seccion")?.addEventListener("click", () => {
+      abrirModalListaSeccion(sec);
+    });
+
+    if (esAdmin) {
+      fila.querySelector(".boton-editar-seccion")?.addEventListener("click", () => {
+        editarSeccion(sec);
+      });
+      fila.querySelector(".boton-eliminar-seccion")?.addEventListener("click", () => {
+        eliminarSeccion(sec);
+      });
+    }
+
+    cuerpoTablaSecciones.appendChild(fila);
+  });
+}
+
+function editarSeccion(sec) {
+  if (!formularioSeccion) return;
+  campoSeccionFormId.value = sec.id;
+  selectSeccionPeriodo.value = sec.periodo_id;
+  selectSeccionAsignatura.value = sec.asignatura_id;
+  selectSeccionDocente.value = sec.docente_id;
+  selectSeccionAula.value = sec.aula_id || "";
+  campoSeccionCodigo.value = sec.codigo;
+  selectSeccionDias.value = sec.dias;
+  campoSeccionHoraInicio.value = sec.hora_inicio;
+  campoSeccionHoraFin.value = sec.hora_fin;
+  campoSeccionCupoMaximo.value = sec.cupo_maximo;
+  selectSeccionEstado.value = sec.estado;
+
+  tituloFormularioSeccion.textContent = `Editar sección — [${sec.codigo}] ${sec.asignatura_codigo}`;
+  botonGuardarSeccion.textContent = "Guardar cambios";
+  botonCancelarSeccion?.classList.remove("oculto");
+  mensajeFormularioSeccion.textContent = "";
+
+  formularioSeccion.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function cancelarEdicionSeccion() {
+  formularioSeccion?.reset();
+  if (campoSeccionFormId) campoSeccionFormId.value = "";
+  if (tituloFormularioSeccion) tituloFormularioSeccion.textContent = "Nueva sección académica";
+  if (botonGuardarSeccion) botonGuardarSeccion.textContent = "Guardar sección";
+  if (botonCancelarSeccion) botonCancelarSeccion.classList.add("oculto");
+  if (mensajeFormularioSeccion) mensajeFormularioSeccion.textContent = "";
+  if (campoSeccionCupoMaximo) campoSeccionCupoMaximo.value = "30";
+  if (campoSeccionHoraInicio) campoSeccionHoraInicio.value = "08:00";
+  if (campoSeccionHoraFin) campoSeccionHoraFin.value = "09:00";
+}
+
+async function eliminarSeccion(sec) {
+  const confirmacion = window.confirm(
+    `¿Está seguro de eliminar la sección "${sec.codigo}" de "${sec.asignatura_codigo} - ${sec.asignatura_nombre}"?\nEsta acción no se puede deshacer.`
+  );
+  if (!confirmacion) return;
+
+  try {
+    const respuesta = await apiFetch(`${URL_BASE_API}/secciones/${sec.id}`, {
+      method: "DELETE",
+    });
+
+    if (!respuesta.ok) {
+      const errorJson = await respuesta.json().catch(() => null);
+      alert(
+        extraerMensajeError(
+          errorJson,
+          "No se pudo eliminar la sección. Es probable que tenga alumnos matriculados."
+        )
+      );
+      return;
+    }
+
+    // Actualizar secciones en la tabla y en el módulo de matrícula
+    await cargarSeccionesTabla();
+    if (typeof cargarSeccionesMatricula === "function") {
+      await cargarSeccionesMatricula();
+    }
+    cargarDashboard();
+  } catch (error) {
+    alert("Error de conexión al intentar eliminar la sección.");
+  }
+}
+
+formularioSeccion?.addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  mensajeFormularioSeccion.textContent = "";
+  mensajeFormularioSeccion.className = "mensaje-error";
+
+  const idEnEdicion = campoSeccionFormId?.value;
+  const esEdicion = Boolean(idEnEdicion);
+
+  const aulaIdVal = selectSeccionAula?.value;
+  const datos = {
+    codigo: campoSeccionCodigo.value.trim().toUpperCase(),
+    asignatura_id: Number(selectSeccionAsignatura.value),
+    docente_id: Number(selectSeccionDocente.value),
+    periodo_id: Number(selectSeccionPeriodo.value),
+    aula_id: aulaIdVal ? Number(aulaIdVal) : null,
+    dias: selectSeccionDias.value.trim().toUpperCase(),
+    hora_inicio: campoSeccionHoraInicio.value.trim(),
+    hora_fin: campoSeccionHoraFin.value.trim(),
+    cupo_maximo: Number(campoSeccionCupoMaximo.value),
+    estado: selectSeccionEstado.value,
+  };
+
+  botonGuardarSeccion.disabled = true;
+  botonGuardarSeccion.textContent = "Guardando...";
+
+  try {
+    const respuesta = await apiFetch(
+      `${URL_BASE_API}/secciones${esEdicion ? `/${idEnEdicion}` : ""}`,
+      {
+        method: esEdicion ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(datos),
+      }
+    );
+
+    if (!respuesta.ok) {
+      const detalle = await respuesta.json().catch(() => null);
+      mensajeFormularioSeccion.textContent = extraerMensajeError(
+        detalle,
+        "No se pudo guardar la sección. Verifique que no haya choques de horario o aula."
+      );
+      return;
+    }
+
+    mensajeFormularioSeccion.textContent = esEdicion
+      ? "Sección actualizada correctamente."
+      : "Sección creada exitosamente.";
+    mensajeFormularioSeccion.className = "mensaje-exito";
+
+    cancelarEdicionSeccion();
+    await cargarSeccionesTabla();
+    if (typeof cargarSeccionesMatricula === "function") {
+      await cargarSeccionesMatricula();
+    }
+    cargarDashboard();
+  } catch (error) {
+    mensajeFormularioSeccion.textContent = "Error de red al conectar con la API.";
+  } finally {
+    botonGuardarSeccion.disabled = false;
+    botonGuardarSeccion.textContent = campoSeccionFormId?.value
+      ? "Guardar cambios"
+      : "Guardar sección";
+  }
+});
+
+botonCancelarSeccion?.addEventListener("click", () => {
+  cancelarEdicionSeccion();
+});
+
+campoBuscarSecciones?.addEventListener("input", () => {
+  clearTimeout(temporizadorBusquedaSecciones);
+  temporizadorBusquedaSecciones = setTimeout(() => {
+    cargarSeccionesTabla();
+  }, 300);
+});
+
+filtroSeccionesPeriodo?.addEventListener("change", () => {
+  cargarSeccionesTabla();
+});
+
+filtroSeccionesAsignatura?.addEventListener("change", () => {
+  cargarSeccionesTabla();
+});
+
+filtroSeccionesEstado?.addEventListener("change", () => {
+  cargarSeccionesTabla();
+});
+
+botonLimpiarFiltrosSecciones?.addEventListener("click", () => {
+  if (campoBuscarSecciones) campoBuscarSecciones.value = "";
+  if (filtroSeccionesPeriodo) filtroSeccionesPeriodo.value = "";
+  if (filtroSeccionesAsignatura) filtroSeccionesAsignatura.value = "";
+  if (filtroSeccionesEstado) filtroSeccionesEstado.value = "";
+  cargarSeccionesTabla();
+});
+
 // ------------------------- Inicio: Validar Sesión Existente -------------------------
 
 async function verificarSesionExistente() {
@@ -1249,3 +2245,1041 @@ async function verificarSesionExistente() {
 
 // Ejecutar verificación al cargar la página
 verificarSesionExistente();
+
+
+// =========================================================================
+// ACCESOS RÁPIDOS DEL DASHBOARD
+// =========================================================================
+document.querySelectorAll("[data-ir]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const destino = btn.dataset.ir;
+    const nav = document.querySelector(`.sidebar-nav .nav-item[data-seccion="${destino}"]`);
+    if (nav) nav.click();
+  });
+});
+
+// =========================================================================
+// MODAL: LISTA DE ESTUDIANTES DE SECCIÓN
+// =========================================================================
+const modalListaSeccion = document.getElementById("modal-lista-seccion");
+const cerrarListaSec1 = document.getElementById("boton-cerrar-modal-lista-seccion");
+const cerrarListaSec2 = document.getElementById("boton-cerrar-modal-lista-seccion-pie");
+
+function cerrarModalListaSeccion() {
+  modalListaSeccion?.classList.add("oculto");
+}
+
+cerrarListaSec1?.addEventListener("click", cerrarModalListaSeccion);
+cerrarListaSec2?.addEventListener("click", cerrarModalListaSeccion);
+modalListaSeccion?.addEventListener("click", (e) => {
+  if (e.target === modalListaSeccion) cerrarModalListaSeccion();
+});
+
+async function abrirModalListaSeccion(sec) {
+  if (!modalListaSeccion) return;
+  const subtitulo = document.getElementById("subtitulo-modal-lista-seccion");
+  const tbody = document.getElementById("cuerpo-tabla-lista-seccion");
+  const vacio = document.getElementById("mensaje-vacio-lista-seccion");
+
+  subtitulo.textContent = `${sec.asignatura_codigo} · Sección ${sec.codigo} · Período ${sec.periodo_nombre}`;
+  tbody.innerHTML = '<tr><td colspan="5">Cargando estudiantes...</td></tr>';
+  vacio?.classList.add("oculto");
+  modalListaSeccion.classList.remove("oculto");
+
+  try {
+    const resp = await apiFetch(`${URL_BASE_API}/reportes/lista-seccion/${sec.id}`);
+    if (!resp.ok) throw new Error();
+    const datos = await resp.json();
+
+    document.getElementById("lista-sec-matriculados").textContent = datos.cantidad_matriculados;
+    document.getElementById("lista-sec-cupos").textContent = datos.cupos_disponibles;
+
+    tbody.innerHTML = "";
+    if (!datos.estudiantes.length) {
+      vacio?.classList.remove("oculto");
+      return;
+    }
+
+    datos.estudiantes.forEach((est) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td class="mono"><strong>${est.cuenta}</strong></td>
+        <td>${est.estudiante}</td>
+        <td>${est.correo}</td>
+        <td class="mono">${est.nota_final !== null && est.nota_final !== undefined ? Number(est.nota_final).toFixed(2) : "—"}</td>
+        <td>${pastillaEstadoMatricula(est.estado)}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  } catch (err) {
+    tbody.innerHTML = '<tr><td colspan="5">Error al cargar la lista de la sección.</td></tr>';
+  }
+}
+
+// =========================================================================
+// MODAL: CAMBIAR CONTRASEÑA
+// =========================================================================
+const modalCambiarClave = document.getElementById("modal-cambiar-clave");
+const formCambiarClave = document.getElementById("formulario-cambiar-clave");
+const msgCambiarClave = document.getElementById("mensaje-cambiar-clave");
+
+function cerrarModalClave() {
+  modalCambiarClave?.classList.add("oculto");
+  formCambiarClave?.reset();
+  if (msgCambiarClave) {
+    msgCambiarClave.textContent = "";
+    msgCambiarClave.className = "mensaje-error";
+  }
+}
+
+document.getElementById("boton-cambiar-clave")?.addEventListener("click", () => {
+  cerrarModalClave();
+  modalCambiarClave?.classList.remove("oculto");
+});
+document.getElementById("boton-cerrar-modal-clave")?.addEventListener("click", cerrarModalClave);
+document.getElementById("boton-cancelar-clave")?.addEventListener("click", cerrarModalClave);
+modalCambiarClave?.addEventListener("click", (e) => {
+  if (e.target === modalCambiarClave) cerrarModalClave();
+});
+
+formCambiarClave?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  msgCambiarClave.textContent = "";
+  msgCambiarClave.className = "mensaje-error";
+
+  const payload = {
+    clave_actual: document.getElementById("clave-actual").value,
+    clave_nueva: document.getElementById("clave-nueva").value,
+  };
+
+  try {
+    const resp = await apiFetch(`${URL_BASE_API}/auth/cambiar-clave`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      msgCambiarClave.textContent = extraerMensajeError(data, "No se pudo cambiar la contraseña.");
+      return;
+    }
+    msgCambiarClave.textContent = data.mensaje || "Contraseña actualizada.";
+    msgCambiarClave.className = "mensaje-exito";
+    formCambiarClave.reset();
+    setTimeout(cerrarModalClave, 1200);
+  } catch {
+    msgCambiarClave.textContent = "Error de conexión con la API.";
+  }
+});
+
+// =========================================================================
+// MÓDULO: ASIGNATURAS
+// =========================================================================
+const formAsignatura = document.getElementById("formulario-asignatura");
+const msgAsignatura = document.getElementById("mensaje-formulario-asignatura");
+const tbodyAsignaturas = document.getElementById("cuerpo-tabla-asignaturas");
+const buscarAsignaturas = document.getElementById("campo-buscar-asignaturas");
+const filtroAsigCarrera = document.getElementById("filtro-asignatura-carrera");
+let cacheAsignaturas = [];
+let tempBuscarAsig = null;
+
+async function cargarModuloAsignaturas() {
+  await cargarSelectCarrerasAsignaturas();
+  await cargarAsignaturasTabla();
+}
+
+async function cargarSelectCarrerasAsignaturas() {
+  try {
+    const resp = await apiFetch(`${URL_BASE_API}/carreras`);
+    if (!resp.ok) return;
+    const carreras = await resp.json();
+
+    const selForm = document.getElementById("asignatura-carrera");
+    if (selForm) {
+      const prev = selForm.value;
+      selForm.innerHTML = "";
+      carreras
+        .filter((c) => c.activo)
+        .forEach((c) => {
+          const opt = document.createElement("option");
+          opt.value = c.id;
+          opt.textContent = `${c.codigo} — ${c.nombre}`;
+          selForm.appendChild(opt);
+        });
+      if (prev) selForm.value = prev;
+    }
+
+    if (filtroAsigCarrera) {
+      const prevF = filtroAsigCarrera.value;
+      filtroAsigCarrera.innerHTML = '<option value="">Todas las carreras</option>';
+      carreras.forEach((c) => {
+        const opt = document.createElement("option");
+        opt.value = c.id;
+        opt.textContent = `${c.codigo} — ${c.nombre}`;
+        filtroAsigCarrera.appendChild(opt);
+      });
+      if (prevF) filtroAsigCarrera.value = prevF;
+    }
+  } catch {}
+}
+
+function poblarSelectRequisitos(asignaturas) {
+  const sel = document.getElementById("asignatura-requisito");
+  if (!sel) return;
+  const idActual = document.getElementById("asignatura-form-id")?.value;
+  const prev = sel.value;
+  sel.innerHTML = '<option value="">Sin requisito</option>';
+  asignaturas.forEach((a) => {
+    if (idActual && String(a.id) === String(idActual)) return;
+    const opt = document.createElement("option");
+    opt.value = a.id;
+    opt.textContent = `${a.codigo} — ${a.nombre}`;
+    sel.appendChild(opt);
+  });
+  if (prev) sel.value = prev;
+}
+
+async function cargarAsignaturasTabla() {
+  if (!tbodyAsignaturas) return;
+  const params = new URLSearchParams();
+  const q = buscarAsignaturas?.value.trim();
+  const cid = filtroAsigCarrera?.value;
+  if (q) params.set("buscar", q);
+  if (cid) params.set("carrera_id", cid);
+
+  try {
+    const resp = await apiFetch(`${URL_BASE_API}/asignaturas?${params.toString()}`);
+    if (!resp.ok) throw new Error();
+    const lista = await resp.json();
+    if (!q && !cid) {
+      cacheAsignaturas = lista;
+      poblarSelectRequisitos(lista);
+    } else if (!cacheAsignaturas.length) {
+      const allResp = await apiFetch(`${URL_BASE_API}/asignaturas`);
+      if (allResp.ok) {
+        cacheAsignaturas = await allResp.json();
+        poblarSelectRequisitos(cacheAsignaturas);
+      }
+    }
+    renderizarTablaAsignaturas(lista);
+  } catch {
+    tbodyAsignaturas.innerHTML = '<tr><td colspan="7">Error al cargar asignaturas.</td></tr>';
+  }
+}
+
+function renderizarTablaAsignaturas(lista) {
+  tbodyAsignaturas.innerHTML = "";
+  const vacio = document.getElementById("texto-sin-resultados-asignaturas");
+  if (!lista.length) {
+    vacio?.classList.remove("oculto");
+    return;
+  }
+  vacio?.classList.add("oculto");
+  const esAdmin = usuarioActual?.rol === "ADMIN";
+
+  lista.forEach((a) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td class="mono"><strong>${a.codigo}</strong></td>
+      <td>${a.nombre}</td>
+      <td class="mono">${a.unidades_valorativas} UV</td>
+      <td>${a.carrera_nombre}</td>
+      <td>${a.requisito_codigo ? `<span class="pastilla-estado">${a.requisito_codigo}</span>` : "—"}</td>
+      <td>${a.activo ? '<span class="pastilla-estado pastilla-activo">Activa</span>' : '<span class="pastilla-estado pastilla-inactivo">Inactiva</span>'}</td>
+      <td class="celda-acciones">
+        ${
+          esAdmin
+            ? `<button type="button" class="boton-secundario boton-chico btn-edit-asig">Editar</button>
+               <button type="button" class="boton-peligro boton-chico btn-del-asig">Eliminar</button>`
+            : "—"
+        }
+      </td>
+    `;
+    if (esAdmin) {
+      tr.querySelector(".btn-edit-asig")?.addEventListener("click", () => {
+        document.getElementById("asignatura-form-id").value = a.id;
+        document.getElementById("asignatura-codigo").value = a.codigo;
+        document.getElementById("asignatura-nombre").value = a.nombre;
+        document.getElementById("asignatura-uv").value = a.unidades_valorativas;
+        document.getElementById("asignatura-carrera").value = a.carrera_id;
+        poblarSelectRequisitos(cacheAsignaturas);
+        document.getElementById("asignatura-requisito").value = a.requisito_id || "";
+        document.getElementById("asignatura-activo").value = a.activo ? "true" : "false";
+        document.getElementById("titulo-formulario-asignatura").textContent = `Editando ${a.codigo}`;
+        document.getElementById("boton-guardar-asignatura").textContent = "Guardar cambios";
+        document.getElementById("boton-cancelar-asignatura").classList.remove("oculto");
+        msgAsignatura.textContent = "";
+      });
+      tr.querySelector(".btn-del-asig")?.addEventListener("click", async () => {
+        if (!confirm(`¿Eliminar la asignatura ${a.codigo} - ${a.nombre}?`)) return;
+        const resp = await apiFetch(`${URL_BASE_API}/asignaturas/${a.id}`, { method: "DELETE" });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          alert(extraerMensajeError(data, "No se pudo eliminar."));
+          return;
+        }
+        await cargarAsignaturasTabla();
+        cargarDashboard();
+      });
+    }
+    tbodyAsignaturas.appendChild(tr);
+  });
+}
+
+function cancelarEdicionAsignatura() {
+  formAsignatura?.reset();
+  const idF = document.getElementById("asignatura-form-id");
+  if (idF) idF.value = "";
+  document.getElementById("titulo-formulario-asignatura").textContent = "Nueva asignatura";
+  document.getElementById("boton-guardar-asignatura").textContent = "Guardar asignatura";
+  document.getElementById("boton-cancelar-asignatura")?.classList.add("oculto");
+  poblarSelectRequisitos(cacheAsignaturas);
+}
+
+document.getElementById("boton-cancelar-asignatura")?.addEventListener("click", cancelarEdicionAsignatura);
+
+formAsignatura?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  msgAsignatura.textContent = "";
+  msgAsignatura.className = "mensaje-error";
+
+  const id = document.getElementById("asignatura-form-id").value;
+  const reqVal = document.getElementById("asignatura-requisito").value;
+  const datos = {
+    codigo: document.getElementById("asignatura-codigo").value.trim().toUpperCase(),
+    nombre: document.getElementById("asignatura-nombre").value.trim(),
+    unidades_valorativas: Number(document.getElementById("asignatura-uv").value),
+    carrera_id: Number(document.getElementById("asignatura-carrera").value),
+    requisito_id: reqVal ? Number(reqVal) : null,
+    activo: document.getElementById("asignatura-activo").value === "true",
+  };
+
+  try {
+    const resp = await apiFetch(`${URL_BASE_API}/asignaturas${id ? `/${id}` : ""}`, {
+      method: id ? "PUT" : "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(datos),
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      msgAsignatura.textContent = extraerMensajeError(data, "Error al guardar asignatura.");
+      return;
+    }
+    msgAsignatura.textContent = id ? "Asignatura actualizada." : "Asignatura registrada.";
+    msgAsignatura.className = "mensaje-exito";
+    cancelarEdicionAsignatura();
+    await cargarAsignaturasTabla();
+    cargarDashboard();
+  } catch {
+    msgAsignatura.textContent = "Error de conexión.";
+  }
+});
+
+buscarAsignaturas?.addEventListener("input", () => {
+  clearTimeout(tempBuscarAsig);
+  tempBuscarAsig = setTimeout(cargarAsignaturasTabla, 300);
+});
+filtroAsigCarrera?.addEventListener("change", cargarAsignaturasTabla);
+document.getElementById("boton-limpiar-filtros-asignaturas")?.addEventListener("click", () => {
+  if (buscarAsignaturas) buscarAsignaturas.value = "";
+  if (filtroAsigCarrera) filtroAsigCarrera.value = "";
+  cargarAsignaturasTabla();
+});
+
+// =========================================================================
+// MÓDULO: AULAS
+// =========================================================================
+const formAula = document.getElementById("formulario-aula");
+const msgAula = document.getElementById("mensaje-formulario-aula");
+const tbodyAulas = document.getElementById("cuerpo-tabla-aulas");
+const filtroAulaEstado = document.getElementById("filtro-aula-estado");
+
+async function cargarAulasTabla() {
+  if (!tbodyAulas) return;
+  try {
+    const resp = await apiFetch(`${URL_BASE_API}/aulas`);
+    if (!resp.ok) throw new Error();
+    let lista = await resp.json();
+    const est = filtroAulaEstado?.value;
+    if (est === "true") lista = lista.filter((a) => a.activo);
+    if (est === "false") lista = lista.filter((a) => !a.activo);
+
+    tbodyAulas.innerHTML = "";
+    const vacio = document.getElementById("texto-sin-resultados-aulas");
+    if (!lista.length) {
+      vacio?.classList.remove("oculto");
+      return;
+    }
+    vacio?.classList.add("oculto");
+    const esAdmin = usuarioActual?.rol === "ADMIN";
+
+    lista.forEach((a) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td class="mono"><strong>${a.codigo}</strong></td>
+        <td>${a.edificio}</td>
+        <td class="mono">${a.capacidad} personas</td>
+        <td>${a.activo ? '<span class="pastilla-estado pastilla-activo">Activa</span>' : '<span class="pastilla-estado pastilla-inactivo">Inactiva</span>'}</td>
+        <td class="celda-acciones">
+          ${
+            esAdmin
+              ? `<button type="button" class="boton-secundario boton-chico btn-edit-aula">Editar</button>
+                 <button type="button" class="boton-peligro boton-chico btn-del-aula">Eliminar</button>`
+              : "—"
+          }
+        </td>
+      `;
+      if (esAdmin) {
+        tr.querySelector(".btn-edit-aula")?.addEventListener("click", () => {
+          document.getElementById("aula-form-id").value = a.id;
+          document.getElementById("aula-codigo").value = a.codigo;
+          document.getElementById("aula-edificio").value = a.edificio;
+          document.getElementById("aula-capacidad").value = a.capacidad;
+          document.getElementById("aula-activo").value = a.activo ? "true" : "false";
+          document.getElementById("titulo-formulario-aula").textContent = `Editando aula ${a.codigo}`;
+          document.getElementById("boton-guardar-aula").textContent = "Guardar cambios";
+          document.getElementById("boton-cancelar-aula")?.classList.remove("oculto");
+          msgAula.textContent = "";
+        });
+        tr.querySelector(".btn-del-aula")?.addEventListener("click", async () => {
+          if (!confirm(`¿Eliminar el aula ${a.codigo}?`)) return;
+          const del = await apiFetch(`${URL_BASE_API}/aulas/${a.id}`, { method: "DELETE" });
+          const data = await del.json().catch(() => ({}));
+          if (!del.ok) {
+            alert(extraerMensajeError(data, "No se pudo eliminar el aula."));
+            return;
+          }
+          cargarAulasTabla();
+        });
+      }
+      tbodyAulas.appendChild(tr);
+    });
+  } catch {
+    tbodyAulas.innerHTML = '<tr><td colspan="5">Error al cargar aulas.</td></tr>';
+  }
+}
+
+function cancelarEdicionAula() {
+  formAula?.reset();
+  const idF = document.getElementById("aula-form-id");
+  if (idF) idF.value = "";
+  document.getElementById("titulo-formulario-aula").textContent = "Nueva aula";
+  document.getElementById("boton-guardar-aula").textContent = "Guardar aula";
+  document.getElementById("boton-cancelar-aula")?.classList.add("oculto");
+}
+
+document.getElementById("boton-cancelar-aula")?.addEventListener("click", cancelarEdicionAula);
+filtroAulaEstado?.addEventListener("change", cargarAulasTabla);
+
+formAula?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  msgAula.textContent = "";
+  msgAula.className = "mensaje-error";
+  const id = document.getElementById("aula-form-id").value;
+  const datos = {
+    codigo: document.getElementById("aula-codigo").value.trim().toUpperCase(),
+    edificio: document.getElementById("aula-edificio").value.trim(),
+    capacidad: Number(document.getElementById("aula-capacidad").value),
+    activo: document.getElementById("aula-activo").value === "true",
+  };
+  try {
+    const resp = await apiFetch(`${URL_BASE_API}/aulas${id ? `/${id}` : ""}`, {
+      method: id ? "PUT" : "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(datos),
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      msgAula.textContent = extraerMensajeError(data, "No se pudo guardar el aula.");
+      return;
+    }
+    msgAula.textContent = id ? "Aula actualizada." : "Aula registrada.";
+    msgAula.className = "mensaje-exito";
+    cancelarEdicionAula();
+    cargarAulasTabla();
+  } catch {
+    msgAula.textContent = "Error de conexión.";
+  }
+});
+
+// =========================================================================
+// MÓDULO: PERÍODOS ACADÉMICOS
+// =========================================================================
+const formPeriodo = document.getElementById("formulario-periodo");
+const msgPeriodo = document.getElementById("mensaje-formulario-periodo");
+const tbodyPeriodos = document.getElementById("cuerpo-tabla-periodos");
+
+async function cargarPeriodosTabla() {
+  if (!tbodyPeriodos) return;
+  try {
+    const resp = await apiFetch(`${URL_BASE_API}/periodos`);
+    if (!resp.ok) throw new Error();
+    const lista = await resp.json();
+    tbodyPeriodos.innerHTML = "";
+    const esAdmin = usuarioActual?.rol === "ADMIN";
+
+    lista.forEach((p) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td class="mono"><strong>${p.nombre}</strong></td>
+        <td class="mono">${p.fecha_inicio}</td>
+        <td class="mono">${p.fecha_fin}</td>
+        <td>${p.activo ? '<span class="pastilla-estado pastilla-activo">Activo</span>' : '<span class="pastilla-estado">Inactivo</span>'}</td>
+        <td class="celda-acciones">
+          ${
+            esAdmin
+              ? `<button type="button" class="boton-secundario boton-chico btn-edit-per">Editar</button>
+                 <button type="button" class="boton-peligro boton-chico btn-del-per">Eliminar</button>`
+              : "—"
+          }
+        </td>
+      `;
+      if (esAdmin) {
+        tr.querySelector(".btn-edit-per")?.addEventListener("click", () => {
+          document.getElementById("periodo-form-id").value = p.id;
+          document.getElementById("periodo-anio").value = p.anio;
+          document.getElementById("periodo-numero").value = p.numero;
+          document.getElementById("periodo-inicio").value = p.fecha_inicio;
+          document.getElementById("periodo-fin").value = p.fecha_fin;
+          document.getElementById("periodo-activo").value = p.activo ? "true" : "false";
+          document.getElementById("titulo-formulario-periodo").textContent = `Editando período ${p.nombre}`;
+          document.getElementById("boton-guardar-periodo").textContent = "Guardar cambios";
+          document.getElementById("boton-cancelar-periodo")?.classList.remove("oculto");
+          msgPeriodo.textContent = "";
+        });
+        tr.querySelector(".btn-del-per")?.addEventListener("click", async () => {
+          if (!confirm(`¿Eliminar el período ${p.nombre}?`)) return;
+          const del = await apiFetch(`${URL_BASE_API}/periodos/${p.id}`, { method: "DELETE" });
+          const data = await del.json().catch(() => ({}));
+          if (!del.ok) {
+            alert(extraerMensajeError(data, "No se pudo eliminar el período."));
+            return;
+          }
+          cargarPeriodosTabla();
+          cargarDashboard();
+        });
+      }
+      tbodyPeriodos.appendChild(tr);
+    });
+  } catch {
+    tbodyPeriodos.innerHTML = '<tr><td colspan="5">Error al cargar períodos.</td></tr>';
+  }
+}
+
+function cancelarEdicionPeriodo() {
+  formPeriodo?.reset();
+  const idF = document.getElementById("periodo-form-id");
+  if (idF) idF.value = "";
+  document.getElementById("titulo-formulario-periodo").textContent = "Nuevo período académico";
+  document.getElementById("boton-guardar-periodo").textContent = "Guardar período";
+  document.getElementById("boton-cancelar-periodo")?.classList.add("oculto");
+}
+
+document.getElementById("boton-cancelar-periodo")?.addEventListener("click", cancelarEdicionPeriodo);
+
+formPeriodo?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  msgPeriodo.textContent = "";
+  msgPeriodo.className = "mensaje-error";
+  const id = document.getElementById("periodo-form-id").value;
+  const datos = {
+    anio: Number(document.getElementById("periodo-anio").value),
+    numero: Number(document.getElementById("periodo-numero").value),
+    fecha_inicio: document.getElementById("periodo-inicio").value,
+    fecha_fin: document.getElementById("periodo-fin").value,
+    activo: document.getElementById("periodo-activo").value === "true",
+  };
+  try {
+    const resp = await apiFetch(`${URL_BASE_API}/periodos${id ? `/${id}` : ""}`, {
+      method: id ? "PUT" : "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(datos),
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      msgPeriodo.textContent = extraerMensajeError(data, "No se pudo guardar el período.");
+      return;
+    }
+    msgPeriodo.textContent = id ? "Período actualizado." : "Período creado.";
+    msgPeriodo.className = "mensaje-exito";
+    cancelarEdicionPeriodo();
+    cargarPeriodosTabla();
+    cargarDashboard();
+  } catch {
+    msgPeriodo.textContent = "Error de conexión.";
+  }
+});
+
+// =========================================================================
+// MÓDULO: CALIFICACIONES
+// =========================================================================
+const califFiltroPeriodo = document.getElementById("calif-filtro-periodo");
+const califSelectSeccion = document.getElementById("calif-select-seccion");
+const califTbody = document.getElementById("cuerpo-tabla-calificaciones");
+const califMsg = document.getElementById("mensaje-calificaciones");
+const califVacio = document.getElementById("texto-vacio-calificaciones");
+let califSeccionesCache = [];
+
+async function cargarModuloCalificaciones() {
+  try {
+    const [respPer, respSec] = await Promise.all([
+      apiFetch(`${URL_BASE_API}/periodos`),
+      apiFetch(`${URL_BASE_API}/secciones`),
+    ]);
+    if (respPer.ok && califFiltroPeriodo) {
+      const periodos = await respPer.json();
+      const prev = califFiltroPeriodo.value;
+      califFiltroPeriodo.innerHTML = '<option value="">Todos los períodos</option>';
+      periodos.forEach((p) => {
+        const opt = document.createElement("option");
+        opt.value = p.id;
+        opt.textContent = p.activo ? `${p.nombre} (Activo)` : p.nombre;
+        califFiltroPeriodo.appendChild(opt);
+      });
+      if (prev) califFiltroPeriodo.value = prev;
+    }
+    if (respSec.ok) {
+      califSeccionesCache = await respSec.json();
+      poblarSelectSeccionesCalif();
+    }
+  } catch {}
+}
+
+function poblarSelectSeccionesCalif() {
+  if (!califSelectSeccion) return;
+  const pid = califFiltroPeriodo?.value;
+  const prev = califSelectSeccion.value;
+  const filtradas = pid
+    ? califSeccionesCache.filter((s) => String(s.periodo_id) === String(pid))
+    : califSeccionesCache;
+
+  califSelectSeccion.innerHTML = '<option value="">Seleccione una sección...</option>';
+  filtradas.forEach((s) => {
+    const opt = document.createElement("option");
+    opt.value = s.id;
+    opt.textContent = `[${s.periodo_nombre}] ${s.asignatura_codigo} ${s.asignatura_nombre} · Sec ${s.codigo}`;
+    califSelectSeccion.appendChild(opt);
+  });
+  if (prev && filtradas.some((s) => String(s.id) === String(prev))) {
+    califSelectSeccion.value = prev;
+  }
+}
+
+califFiltroPeriodo?.addEventListener("change", () => {
+  poblarSelectSeccionesCalif();
+  if (califTbody) califTbody.innerHTML = "";
+  document.getElementById("calif-info-seccion")?.classList.add("oculto");
+  califVacio?.classList.remove("oculto");
+});
+
+califSelectSeccion?.addEventListener("change", cargarListaCalificacionesSeccion);
+
+async function cargarListaCalificacionesSeccion() {
+  const secId = califSelectSeccion?.value;
+  if (!secId) {
+    if (califTbody) califTbody.innerHTML = "";
+    document.getElementById("calif-info-seccion")?.classList.add("oculto");
+    califVacio?.classList.remove("oculto");
+    return;
+  }
+
+  califMsg.textContent = "";
+  califMsg.className = "mensaje-error";
+  califVacio?.classList.add("oculto");
+
+  const secObj = califSeccionesCache.find((s) => String(s.id) === String(secId));
+  if (secObj) {
+    document.getElementById("calif-info-seccion")?.classList.remove("oculto");
+    document.getElementById("calif-sec-asignatura").textContent = `${secObj.asignatura_codigo} — ${secObj.asignatura_nombre} (Sec. ${secObj.codigo})`;
+    document.getElementById("calif-sec-docente").textContent = secObj.docente_nombre;
+    document.getElementById("calif-sec-horario").textContent = `${secObj.periodo_nombre} · ${secObj.dias} ${secObj.hora_inicio}-${secObj.hora_fin}`;
+  }
+
+  try {
+    const [respLista, respCalifs] = await Promise.all([
+      apiFetch(`${URL_BASE_API}/reportes/lista-seccion/${secId}`),
+      apiFetch(`${URL_BASE_API}/calificaciones?seccion_id=${secId}`),
+    ]);
+    if (!respLista.ok) throw new Error();
+    const listaData = await respLista.json();
+    const califs = respCalifs.ok ? await respCalifs.json() : [];
+    const mapCalifs = new Map(califs.map((c) => [c.matricula_id, c]));
+
+    document.getElementById("calif-sec-cantidad").textContent = listaData.cantidad_matriculados;
+    califTbody.innerHTML = "";
+
+    if (!listaData.estudiantes.length) {
+      califVacio.textContent = "Esta sección no tiene estudiantes matriculados activos.";
+      califVacio?.classList.remove("oculto");
+      return;
+    }
+
+    const esAdmin = usuarioActual?.rol === "ADMIN";
+
+    listaData.estudiantes.forEach((est) => {
+      const cal = mapCalifs.get(est.matricula_id);
+      const p1 = cal ? cal.primer_parcial : "";
+      const p2 = cal ? cal.segundo_parcial : "";
+      const p3 = cal ? cal.tercer_parcial : "";
+      const obs = cal?.observacion || "";
+      const nf = cal ? Number(cal.nota_final).toFixed(2) : "—";
+      const resHtml = cal
+        ? cal.resultado === "APROBADA"
+          ? '<span class="pastilla-estado pastilla-activo">APROBADA</span>'
+          : '<span class="pastilla-estado pastilla-inactivo">REPROBADA</span>'
+        : '<span class="pastilla-estado">PENDIENTE</span>';
+
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td class="mono"><strong>${est.cuenta}</strong></td>
+        <td>${est.estudiante}</td>
+        <td><input type="number" class="input-nota inp-p1" min="0" max="100" step="0.01" value="${p1}" placeholder="0-100" /></td>
+        <td><input type="number" class="input-nota inp-p2" min="0" max="100" step="0.01" value="${p2}" placeholder="0-100" /></td>
+        <td><input type="number" class="input-nota inp-p3" min="0" max="100" step="0.01" value="${p3}" placeholder="0-100" /></td>
+        <td class="mono celda-nf"><strong>${nf}</strong></td>
+        <td class="celda-res">${resHtml}</td>
+        <td><input type="text" class="input-observacion inp-obs" maxlength="250" value="${obs}" placeholder="Observación..." /></td>
+        <td class="celda-acciones">
+          <button type="button" class="boton-primario boton-chico btn-guardar-nota">Guardar</button>
+          ${
+            cal && esAdmin
+              ? `<button type="button" class="boton-peligro boton-chico btn-reabrir-nota" title="Eliminar nota y reabrir">Reabrir</button>`
+              : ""
+          }
+        </td>
+      `;
+
+      const inp1 = tr.querySelector(".inp-p1");
+      const inp2 = tr.querySelector(".inp-p2");
+      const inp3 = tr.querySelector(".inp-p3");
+      const celdaNf = tr.querySelector(".celda-nf");
+      const celdaRes = tr.querySelector(".celda-res");
+
+      const recalcularPreview = () => {
+        const v1 = parseFloat(inp1.value);
+        const v2 = parseFloat(inp2.value);
+        const v3 = parseFloat(inp3.value);
+        if (!isNaN(v1) && !isNaN(v2) && !isNaN(v3)) {
+          const prom = ((v1 + v2 + v3) / 3).toFixed(2);
+          celdaNf.innerHTML = `<strong>${prom}</strong>`;
+          celdaRes.innerHTML =
+            Number(prom) >= 65
+              ? '<span class="pastilla-estado pastilla-activo">APROBADA</span>'
+              : '<span class="pastilla-estado pastilla-inactivo">REPROBADA</span>';
+        }
+      };
+      [inp1, inp2, inp3].forEach((i) => i.addEventListener("input", recalcularPreview));
+
+      tr.querySelector(".btn-guardar-nota").addEventListener("click", async () => {
+        const v1 = parseFloat(inp1.value);
+        const v2 = parseFloat(inp2.value);
+        const v3 = parseFloat(inp3.value);
+        if (isNaN(v1) || isNaN(v2) || isNaN(v3)) {
+          califMsg.textContent = `Ingresa las tres notas parciales para ${est.estudiante}.`;
+          califMsg.className = "mensaje-error";
+          return;
+        }
+        const obsVal = tr.querySelector(".inp-obs").value.trim() || null;
+        const resp = await apiFetch(
+          `${URL_BASE_API}/calificaciones/matricula/${est.matricula_id}`,
+          {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              primer_parcial: v1,
+              segundo_parcial: v2,
+              tercer_parcial: v3,
+              observacion: obsVal,
+            }),
+          }
+        );
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          califMsg.textContent = extraerMensajeError(data, "Error al guardar calificación.");
+          califMsg.className = "mensaje-error";
+          return;
+        }
+        califMsg.textContent = `Calificación guardada para ${est.estudiante}: ${data.nota_final} (${data.resultado}).`;
+        califMsg.className = "mensaje-exito";
+        await cargarListaCalificacionesSeccion();
+      });
+
+      tr.querySelector(".btn-reabrir-nota")?.addEventListener("click", async () => {
+        if (!confirm(`¿Eliminar la calificación de ${est.estudiante} y reabrir la matrícula?`)) return;
+        const resp = await apiFetch(
+          `${URL_BASE_API}/calificaciones/matricula/${est.matricula_id}`,
+          { method: "DELETE" }
+        );
+        if (resp.ok) {
+          califMsg.textContent = `Calificación eliminada para ${est.estudiante}.`;
+          califMsg.className = "mensaje-exito";
+          await cargarListaCalificacionesSeccion();
+        }
+      });
+
+      califTbody.appendChild(tr);
+    });
+  } catch {
+    califTbody.innerHTML = '<tr><td colspan="9">Error al cargar la lista de calificaciones.</td></tr>';
+  }
+}
+
+// =========================================================================
+// MÓDULO: REPORTES Y ACTAS (HISTORIAL, ACTA SECCIÓN, CARGA DOCENTE, CSV)
+// =========================================================================
+let tabReporteActual = "historial";
+
+document.querySelectorAll("[data-tab-reporte]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    tabReporteActual = btn.dataset.tabReporte;
+    document.querySelectorAll("[data-tab-reporte]").forEach((b) => b.classList.remove("activo"));
+    btn.classList.add("activo");
+    document.querySelectorAll(".panel-reporte").forEach((p) => p.classList.add("oculto"));
+    document.getElementById(`tab-reporte-${tabReporteActual}`)?.classList.remove("oculto");
+  });
+});
+
+async function cargarModuloReportes() {
+  try {
+    const [rEst, rSec, rDoc, rPer] = await Promise.all([
+      apiFetch(`${URL_BASE_API}/estudiantes?limite=100`),
+      apiFetch(`${URL_BASE_API}/secciones`),
+      apiFetch(`${URL_BASE_API}/docentes`),
+      apiFetch(`${URL_BASE_API}/periodos`),
+    ]);
+
+    if (rEst.ok) {
+      const sel = document.getElementById("rep-select-estudiante");
+      const lista = await rEst.json();
+      sel.innerHTML = '<option value="">Seleccione un estudiante...</option>';
+      lista.forEach((e) => {
+        const opt = document.createElement("option");
+        opt.value = e.id;
+        opt.textContent = `${e.cuenta} — ${e.nombres} ${e.apellidos}`;
+        sel.appendChild(opt);
+      });
+    }
+
+    if (rSec.ok) {
+      const sel = document.getElementById("rep-select-seccion");
+      const lista = await rSec.json();
+      sel.innerHTML = '<option value="">Seleccione una sección...</option>';
+      lista.forEach((s) => {
+        const opt = document.createElement("option");
+        opt.value = s.id;
+        opt.textContent = `[${s.periodo_nombre}] ${s.asignatura_codigo} ${s.asignatura_nombre} (Sec. ${s.codigo})`;
+        sel.appendChild(opt);
+      });
+    }
+
+    if (rDoc.ok) {
+      const sel = document.getElementById("rep-select-docente");
+      const lista = await rDoc.json();
+      sel.innerHTML = '<option value="">Seleccione un docente...</option>';
+      lista.forEach((d) => {
+        const opt = document.createElement("option");
+        opt.value = d.id;
+        opt.textContent = `${d.numero_empleado} — ${d.nombres} ${d.apellidos}`;
+        sel.appendChild(opt);
+      });
+    }
+
+    if (rPer.ok) {
+      const sel = document.getElementById("rep-carga-periodo");
+      const lista = await rPer.json();
+      sel.innerHTML = '<option value="">Todos los períodos</option>';
+      lista.forEach((p) => {
+        const opt = document.createElement("option");
+        opt.value = p.id;
+        opt.textContent = p.nombre;
+        sel.appendChild(opt);
+      });
+    }
+  } catch {}
+}
+
+document.getElementById("rep-btn-cargar-historial")?.addEventListener("click", async () => {
+  const id = document.getElementById("rep-select-estudiante").value;
+  if (!id) return;
+  const resp = await apiFetch(`${URL_BASE_API}/reportes/historial-estudiante/${id}`);
+  if (!resp.ok) return;
+  const data = await resp.json();
+  document.getElementById("rep-historial-resultado")?.classList.remove("oculto");
+  document.getElementById("rep-hist-nombre").textContent = `${data.estudiante.cuenta} · ${data.estudiante.nombres} ${data.estudiante.apellidos}`;
+  document.getElementById("rep-hist-carrera").textContent = data.estudiante.carrera_nombre;
+  document.getElementById("rep-hist-cursadas").textContent = data.resumen.asignaturas_cursadas;
+  document.getElementById("rep-hist-uv").textContent = data.resumen.unidades_valorativas_aprobadas;
+
+  const tbody = document.getElementById("rep-hist-tbody");
+  tbody.innerHTML = "";
+  data.historial.forEach((h) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td class="mono">${h.periodo}</td>
+      <td class="mono"><strong>${h.asignatura_codigo}</strong></td>
+      <td>${h.asignatura}</td>
+      <td class="mono">${h.unidades_valorativas}</td>
+      <td class="mono">${h.seccion}</td>
+      <td class="mono">${h.nota_final !== null && h.nota_final !== undefined ? Number(h.nota_final).toFixed(2) : "—"}</td>
+      <td>${pastillaEstadoMatricula(h.estado)}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+});
+
+document.getElementById("rep-btn-cargar-acta")?.addEventListener("click", async () => {
+  const id = document.getElementById("rep-select-seccion").value;
+  if (!id) return;
+  const resp = await apiFetch(`${URL_BASE_API}/reportes/lista-seccion/${id}`);
+  if (!resp.ok) return;
+  const data = await resp.json();
+  document.getElementById("rep-acta-resultado")?.classList.remove("oculto");
+  document.getElementById("rep-acta-asignatura").textContent = `${data.seccion.asignatura_codigo} ${data.seccion.asignatura} (Sec. ${data.seccion.seccion} · ${data.seccion.periodo})`;
+  document.getElementById("rep-acta-docente").textContent = data.seccion.docente;
+  document.getElementById("rep-acta-matriculados").textContent = data.cantidad_matriculados;
+  document.getElementById("rep-acta-cupos").textContent = data.cupos_disponibles;
+
+  const tbody = document.getElementById("rep-acta-tbody");
+  tbody.innerHTML = "";
+  data.estudiantes.forEach((e) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td class="mono"><strong>${e.cuenta}</strong></td>
+      <td>${e.estudiante}</td>
+      <td>${e.correo}</td>
+      <td class="mono">${e.nota_final !== null && e.nota_final !== undefined ? Number(e.nota_final).toFixed(2) : "—"}</td>
+      <td>${pastillaEstadoMatricula(e.estado)}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+});
+
+document.getElementById("rep-btn-cargar-carga")?.addEventListener("click", async () => {
+  const id = document.getElementById("rep-select-docente").value;
+  if (!id) return;
+  const pid = document.getElementById("rep-carga-periodo").value;
+  const url = pid
+    ? `${URL_BASE_API}/reportes/carga-docente/${id}?periodo_id=${pid}`
+    : `${URL_BASE_API}/reportes/carga-docente/${id}`;
+  const resp = await apiFetch(url);
+  if (!resp.ok) return;
+  const data = await resp.json();
+  document.getElementById("rep-carga-resultado")?.classList.remove("oculto");
+  document.getElementById("rep-carga-docente").textContent = data.docente.nombre;
+  document.getElementById("rep-carga-empleado").textContent = data.docente.numero_empleado;
+  document.getElementById("rep-carga-total").textContent = data.total_secciones;
+
+  const tbody = document.getElementById("rep-carga-tbody");
+  tbody.innerHTML = "";
+  data.secciones.forEach((s) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td class="mono">${s.periodo}</td>
+      <td class="mono"><strong>${s.asignatura_codigo}</strong></td>
+      <td>${s.asignatura}</td>
+      <td class="mono">${s.seccion}</td>
+      <td>${s.dias} · ${s.hora_inicio} - ${s.hora_fin}</td>
+      <td class="mono">${s.estudiantes}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+});
+
+document.getElementById("boton-imprimir-reporte")?.addEventListener("click", () => {
+  window.print();
+});
+
+document.getElementById("boton-exportar-csv")?.addEventListener("click", () => {
+  const panel = document.getElementById(`tab-reporte-${tabReporteActual}`);
+  const tabla = panel?.querySelector("table");
+  if (!tabla) return;
+  const filas = Array.from(tabla.querySelectorAll("tr"));
+  if (filas.length <= 1) {
+    alert("Primero genera un reporte con datos para exportar.");
+    return;
+  }
+  const csv = filas
+    .map((f) =>
+      Array.from(f.querySelectorAll("th, td"))
+        .map((c) => `"${c.innerText.replace(/"/g, '""').trim()}"`)
+        .join(",")
+    )
+    .join("\n");
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+  const enlace = document.createElement("a");
+  enlace.href = URL.createObjectURL(blob);
+  enlace.download = `reporte_${tabReporteActual}_${new Date().toISOString().slice(0, 10)}.csv`;
+  enlace.click();
+});
+
+// =========================================================================
+// MÓDULO: USUARIOS (SOLO ADMIN)
+// =========================================================================
+const formUsuario = document.getElementById("formulario-usuario");
+const msgUsuario = document.getElementById("mensaje-formulario-usuario");
+const tbodyUsuarios = document.getElementById("cuerpo-tabla-usuarios");
+
+async function cargarUsuariosTabla() {
+  if (!tbodyUsuarios || usuarioActual?.rol !== "ADMIN") return;
+  try {
+    const resp = await apiFetch(`${URL_BASE_API}/auth/usuarios`);
+    if (!resp.ok) return;
+    const lista = await resp.json();
+    tbodyUsuarios.innerHTML = "";
+
+    lista.forEach((u) => {
+      const tr = document.createElement("tr");
+      const esPropio = u.id === usuarioActual.id;
+      tr.innerHTML = `
+        <td class="mono"><strong>${u.usuario}</strong></td>
+        <td>${u.nombre_completo}</td>
+        <td><span class="pastilla-estado pastilla-info">${u.rol}</span></td>
+        <td>${u.activo ? '<span class="pastilla-estado pastilla-activo">Activo</span>' : '<span class="pastilla-estado pastilla-inactivo">Inactivo</span>'}</td>
+        <td class="celda-acciones">
+          ${
+            esPropio
+              ? '<span style="font-size:12px; color:var(--tinta-tenue);">Sesión actual</span>'
+              : `<button type="button" class="boton-secundario boton-chico btn-toggle-usr">${u.activo ? "Desactivar" : "Activar"}</button>`
+          }
+        </td>
+      `;
+      tr.querySelector(".btn-toggle-usr")?.addEventListener("click", async () => {
+        const r = await apiFetch(`${URL_BASE_API}/auth/usuarios/${u.id}/estado`, { method: "PATCH" });
+        if (r.ok) cargarUsuariosTabla();
+      });
+      tbodyUsuarios.appendChild(tr);
+    });
+  } catch {}
+}
+
+formUsuario?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  msgUsuario.textContent = "";
+  msgUsuario.className = "mensaje-error";
+
+  const datos = {
+    usuario: document.getElementById("usuario-nombre-login").value.trim().toLowerCase(),
+    nombre_completo: document.getElementById("usuario-nombre-completo").value.trim(),
+    clave: document.getElementById("usuario-clave").value,
+    rol: document.getElementById("usuario-rol").value,
+  };
+
+  try {
+    const resp = await apiFetch(`${URL_BASE_API}/auth/usuarios`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(datos),
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      msgUsuario.textContent = extraerMensajeError(data, "No se pudo crear el usuario.");
+      return;
+    }
+    msgUsuario.textContent = `Usuario ${data.usuario} creado correctamente.`;
+    msgUsuario.className = "mensaje-exito";
+    formUsuario.reset();
+    cargarUsuariosTabla();
+  } catch {
+    msgUsuario.textContent = "Error de conexión.";
+  }
+});

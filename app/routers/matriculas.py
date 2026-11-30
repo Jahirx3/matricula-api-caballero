@@ -20,17 +20,25 @@ CONSULTA_BASE = """
            m.seccion_id, a.codigo AS asignatura_codigo,
            a.nombre AS asignatura_nombre, s.codigo AS seccion_codigo,
            p.anio || '-' || p.numero AS periodo_nombre,
-           m.fecha_matricula, m.estado
+           m.fecha_matricula, m.estado,
+           s.dias,
+           s.hora_inicio || ' - ' || s.hora_fin AS horario,
+           au.codigo AS aula_codigo,
+           d.nombres || ' ' || d.apellidos AS docente_nombre,
+           a.unidades_valorativas
     FROM matriculas m
     JOIN estudiantes e ON e.id = m.estudiante_id
     JOIN secciones s ON s.id = m.seccion_id
     JOIN asignaturas a ON a.id = s.asignatura_id
     JOIN periodos p ON p.id = s.periodo_id
+    JOIN docentes d ON d.id = s.docente_id
+    LEFT JOIN aulas au ON au.id = s.aula_id
 """
 
 
 @router.get("", response_model=list[MatriculaRespuesta])
 def listar_matriculas(
+    buscar: str | None = Query(default=None, max_length=100),
     estudiante_id: int | None = Query(default=None, gt=0),
     seccion_id: int | None = Query(default=None, gt=0),
     periodo_id: int | None = Query(default=None, gt=0),
@@ -41,6 +49,13 @@ def listar_matriculas(
 ):
     condiciones: list[str] = []
     parametros: list[object] = []
+    if buscar:
+        condiciones.append(
+            "(e.cuenta LIKE ? OR e.nombres LIKE ? OR e.apellidos LIKE ? "
+            "OR a.codigo LIKE ? OR a.nombre LIKE ? OR s.codigo LIKE ?)"
+        )
+        patron = f"%{buscar}%"
+        parametros.extend([patron] * 6)
     for columna, valor in (
         ("m.estudiante_id", estudiante_id),
         ("m.seccion_id", seccion_id),

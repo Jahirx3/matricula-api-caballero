@@ -59,6 +59,26 @@ def validar_nueva_matricula(conexion, estudiante_id: int, seccion_id: int) -> No
                 409, f"El estudiante todavía no ha aprobado el requisito {requisito['codigo']}"
             )
 
+    otra_seccion_misma_asignatura = conexion.execute(
+        """
+        SELECT s.codigo
+        FROM matriculas m
+        JOIN secciones s ON s.id = m.seccion_id
+        WHERE m.estudiante_id = ?
+          AND s.asignatura_id = ?
+          AND s.periodo_id = ?
+          AND m.estado = 'MATRICULADA'
+          AND s.id <> ?
+        LIMIT 1
+        """,
+        (estudiante_id, seccion["asignatura_id"], seccion["periodo_id"], seccion_id),
+    ).fetchone()
+    if otra_seccion_misma_asignatura is not None:
+        raise HTTPException(
+            409,
+            f"El estudiante ya tiene matriculada esta asignatura en la sección {otra_seccion_misma_asignatura['codigo']}",
+        )
+
     otras = conexion.execute(
         """
         SELECT s.codigo, a.codigo AS asignatura_codigo, s.dias,
